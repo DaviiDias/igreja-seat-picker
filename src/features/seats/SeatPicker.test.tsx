@@ -1,38 +1,115 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useState } from 'react'
-import { describe, expect, it } from 'vitest'
-import SeatPicker, { seatMap } from './SeatPicker'
-import type { Seat } from './types'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import Checkout, { type Choice } from './Checkout'
+import { sections, seatMap } from './venue'
 
-function ControlledPicker() { const [selected, setSelected] = useState<Seat[]>([]); return <SeatPicker selected={selected} onChange={setSelected} /> }
-const actualCounts = {
-  ground: { H: [8, 9, 9, 10, 10, 10, 4, 4], I: [9, 10, 11, 11, 12, 12, 12, 13, 6, 6], J: [9, 9, 9, 10, 10, 10, 11, 11, 12, 12], E: [8, 9, 9, 10, 10, 10, 11, 11, 11, 12], F: [9, 10, 11, 11, 12, 12, 13, 13, 14, 10] },
-  upper: { K: [5, 5, 5, 5], L: [6, 6, 6, 6], M: [13, 13, 4, 2], N: [6, 6, 6, 6], O: [5, 5, 5, 5] },
+const counts = {
+  A: [8,9,9,8], B: [9,10,10,9], C: [9,10,10,9], D: [8,9,9,8],
+  E: [8,9,9,10,10,10,11,11,11,12], F: [9,10,11,11,12,12,13,13,14,10],
+  G: [8,9,9,10,10,10,9,9,8], H: [8,9,9,10,10,10,4,4], I: [9,10,11,11,12,12,12,13,6,6],
+  J: [9,9,9,10,10,10,11,11,12,12], K: [5,5,5,5], L: [6,6,6,6], M: [13,13,4,2], N: [6,6,6,6], O: [5,5,5,5],
 }
 
-describe('SeatPicker', () => {
-  it('has every supplied row count and unique IDs on both floors', () => {
-    for (const [floor, bySection] of Object.entries(actualCounts) as Array<[Seat['floor'], Record<string, number[]>]>) {
-      const seats = seatMap(floor)
-      for (const [section, rows] of Object.entries(bySection)) rows.forEach((count, index) => expect(seats.filter((seat) => seat.section === section && seat.row === index + 1)).toHaveLength(count))
-      expect(new Set(seats.map((seat) => seat.id)).size).toBe(seats.length)
-    }
-    expect(seatMap('ground').find((seat) => seat.id === 'H-108')).toMatchObject({ section: 'H', row: 1, number: 8 })
+it('preserva fileiras, totais, pisos e IDs do catálogo', () => {
+  const seats = [...seatMap('ground'), ...seatMap('upper')]
+  expect(Object.fromEntries(sections.map(s => [s.name, s.chairs.map(row => row.length)]))).toEqual(counts)
+  expect(new Set(seats.map(s => s.id)).size).toBe(831)
+  expect(seats).toHaveLength(831)
+  expect(seatMap('ground')).toHaveLength(711)
+  expect(seats.find(s => s.id === 'H-108')).toEqual({ id: 'H-108', section: 'H', row: 1, number: 8, floor: 'ground' })
+})
+
+it('mantém corredores livres, raios do leque, faixa superior e espaçamento sem colisões', () => {
+  for (const floor of ['ground', 'upper']) {
+    const points = sections.filter(s => s.floor === floor).flatMap(s => s.chairs.flat())
+    let minimum = Infinity
+    points.forEach(({ x, y, seat }, i) => {
+      expect(x > 2 && x < 1198 && y > 2 && y < 718).toBe(true)
+      if (floor === 'ground') {
+        expect(Math.abs(x - 600)).toBeGreaterThan(26)
+        const front = seat.section <= 'D'
+        expect(Math.hypot(x - 600, y - 870)).toBeCloseTo((front ? 350 : 510) + (seat.row - 1) * (front ? 30 : 24))
+      } else {
+        expect(x < 728 || x > 822).toBe(true)
+        expect(y).toBe(240 - (seat.row - 1) * 32)
+      }
+      for (let j = 0; j < i; j++) minimum = Math.min(minimum, Math.hypot(x - points[j].x, y - points[j].y))
+    })
+    expect(minimum).toBeGreaterThan(floor === 'ground' ? 8 : 20)
+  }
+  const last = sections.find(s => s.name === 'M')!.chairs[3]
+  expect((last[0].x + last[1].x) / 2).toBeCloseTo(595)
+  expect(last[1].x - last[0].x).toBeCloseTo(270 / 13)
+})
+
+function setup(tier: Choice['tier'] = 'back') {
+  const user = userEvent.setup(), onConfirm = vi.fn(), onBack = vi.fn()
+  render(<Checkout initial={{ tier, day: 11 }} onBack={onBack} onConfirm={onConfirm} />)
+  return { user, onConfirm, onBack }
+}
+const button = (name: RegExp) => screen.getByRole('button', { name })
+afterEach(() => vi.restoreAllMocks())
+
+describe('Checkout', () => {
+  it('abre na planta, filtra setores, amplia e navega pelo teclado', async () => {
+    const { user } = setup()
+    expect(screen.queryAllByRole('button', { name: /^Cadeira / })).toHaveLength(0)
+    expect(button(/Continuar/)).toBeDisabled()
+    await user.click(button(/Setor A,/))
+    expect(screen.getByLabelText('Visão geral')).toBeInTheDocument()
+    await user.click(button(/Ampliar/))
+    expect(button(/Restaurar/)).toHaveTextContent('125%')
+    button(/Setor H,/).focus()
+    await user.keyboard('{Enter}')
+    expect(screen.getAllByRole('button', { name: /^Cadeira / })).toHaveLength(64)
+    expect(button(/Restaurar/)).toHaveTextContent('100%')
   })
 
-  it('uses overview blocks to change section, select/deselect, preserve across floors and remove from summary', async () => {
-    const user = userEvent.setup(); render(<ControlledPicker />)
-    expect(screen.getByRole('button', { name: /seção h/i })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /seção h/i }))
-    expect(screen.getByLabelText(/Térreo, seção H/i)).toBeInTheDocument()
-    const seat = screen.getByRole('button', { name: /cadeira 1, fileira 1, seção h/i })
-    await user.click(seat); expect(seat).toHaveAttribute('aria-pressed', 'true'); expect(screen.getByText(/1 cadeira selecionada/i)).toBeInTheDocument()
-    await user.click(seat); expect(screen.getByText(/0 cadeiras selecionadas/i)).toBeInTheDocument()
-    await user.click(seat); await user.click(screen.getByRole('button', { name: /superior/i }))
-    await user.click(screen.getByRole('button', { name: /seção o/i }))
-    expect(screen.getByLabelText(/Superior \(Mezanino\), seção O/i)).toBeInTheDocument()
-    expect(screen.getByText(/1 cadeira selecionada/i)).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /remover cadeira h-101/i })); expect(screen.getByText(/0 cadeiras selecionadas/i)).toBeInTheDocument()
+  it('desmarca, mantém entre setores, remove, soma e entrega apenas a seleção atual', async () => {
+    const { user, onConfirm } = setup()
+    await user.click(button(/^Setor H$/))
+    const chair = button(/Cadeira 8, fileira 1,/)
+    await user.click(chair)
+    expect(chair).toHaveAttribute('aria-pressed', 'true')
+    await user.click(chair)
+    expect(button(/Continuar/)).toBeDisabled()
+    await user.click(chair)
+    await user.click(button(/Voltar à planta/))
+    await user.click(button(/^Setor E$/))
+    await user.click(button(/Cadeira 12, fileira 10,/))
+    expect(screen.getByText('R$ 14,00')).toBeInTheDocument()
+    await user.click(button(/Remover cadeira E-1012/))
+    expect(screen.getByText('R$ 7,00')).toBeInTheDocument()
+    await user.click(button(/Continuar/))
+    expect(onConfirm).toHaveBeenCalledWith({ day: 11, tier: 'back' }, [expect.objectContaining({ id: 'H-108' })])
+  })
+
+  it('exige confirmação para descartar por categoria, sessão ou saída', async () => {
+    const { user, onBack } = setup('front')
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    await user.click(button(/Setor A,/))
+    await user.click(button(/Cadeira 1, fileira 1,/))
+    expect(screen.getByText('R$ 9,00')).toBeInTheDocument()
+    await user.click(button(/Frente/))
+    expect(confirm).not.toHaveBeenCalled()
+    await user.click(button(/Mezanino/))
+    await user.click(button(/12 dez/))
+    await user.click(button(/Voltar ao evento/))
+    expect(confirm).toHaveBeenCalledTimes(3)
+    expect(onBack).not.toHaveBeenCalled()
+    expect(button(/Remover cadeira A-101/)).toBeInTheDocument()
+    confirm.mockReturnValue(true)
+    await user.click(button(/Mezanino/))
+    expect(button(/Continuar/)).toBeDisabled()
+    expect(screen.queryByLabelText(/Setor A,/)).toBeNull()
+    await user.click(button(/Setor M,/))
+    await user.click(button(/Cadeira 2, fileira 4,/))
+    expect(screen.getByText('R$ 5,00')).toBeInTheDocument()
+    await user.click(button(/12 dez/))
+    expect(confirm).toHaveBeenCalledTimes(5)
+    expect(button(/Continuar/)).toBeDisabled()
+    await user.click(button(/Voltar ao evento/))
+    expect(onBack).toHaveBeenCalledWith({ day: 12, tier: 'upper' })
   })
 })

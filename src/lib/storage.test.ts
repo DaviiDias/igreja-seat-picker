@@ -1,22 +1,27 @@
-import { describe, expect, it } from 'vitest';
-import { clearSeats, loadSeats, saveSeats, STORAGE_KEY } from './storage';
+import { expect, it, vi } from 'vitest'
+import { loadSelection, saveSelection, STORAGE_KEY, type Selection } from './storage'
+import { seatMap } from '../features/seats/venue'
 
-const seat = { id: 'A1', floor: 'ground' as const, section: 'A', row: 2, number: 1 };
-describe('seat storage guards', () => {
-  it('rejects structurally invalid JSON', () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify([{ id: 'bad' }]));
-    expect(loadSeats()).toEqual([]);
-  });
-  it('survives unavailable get/set/remove', () => {
-    const original = window.localStorage;
-    Object.defineProperty(window, 'localStorage', { configurable: true, value: {
-      getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); }, removeItem: () => { throw new Error('blocked'); },
-    }});
-    expect(loadSeats()).toEqual([]); expect(() => saveSeats([seat])).not.toThrow(); expect(() => clearSeats()).not.toThrow();
-    Object.defineProperty(window, 'localStorage', { configurable: true, value: original });
-  });
-  it('clears only the application key', () => {
-    localStorage.setItem('other-key', 'keep'); localStorage.setItem(STORAGE_KEY, JSON.stringify([seat]));
-    clearSeats(); expect(localStorage.getItem('other-key')).toBe('keep'); expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
-  });
-});
+const valid: Selection = { choice: { day: 12, tier: 'upper' }, seats: [seatMap('upper')[0]], confirmed: true }
+
+it('restaura dados canônicos e rejeita formatos incompatíveis ou adulterados', () => {
+  saveSelection(valid)
+  expect(loadSelection()).toEqual(valid)
+  const stored = JSON.parse(localStorage.getItem(STORAGE_KEY)!)
+  for (const bad of [{ version: 'old' }, { day: '12' }, { day: 13 }, { tier: 'front' }, { tier: '__proto__' },
+    { ids: [] }, { ids: ['K-101', 'K-101'] }, { ids: ['K-101', 'M-413'] }, { ids: [null] }, { confirmed: 1 }]) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...stored, ...bad }))
+    expect(loadSelection()).toBeNull()
+  }
+  localStorage.setItem(STORAGE_KEY, '{bad')
+  expect(loadSelection()).toBeNull()
+})
+
+it('tolera acesso bloqueado', () => {
+  vi.stubGlobal('localStorage', undefined)
+  try {
+    expect(loadSelection()).toBeNull()
+    expect(() => saveSelection(valid)).not.toThrow()
+    expect(() => saveSelection({ ...valid, seats: [] })).not.toThrow()
+  } finally { vi.unstubAllGlobals() }
+})

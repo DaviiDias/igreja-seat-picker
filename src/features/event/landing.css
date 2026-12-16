@@ -1,0 +1,133 @@
+.musical {
+  --night: #10152b;
+  --gold: #f5c568;
+  max-width: none;
+  padding: 0;
+  color: var(--night);
+  font-family: var(--cypher-font-sans);
+}
+
+.musical-wrap { width: min(1160px, 100% - 40px); margin-inline: auto; }
+.musical-stage {
+  margin: 0;
+  color: #fff6e6;
+  background: radial-gradient(ellipse at 30% 0%, #273763, transparent 62%), var(--night);
+  border-bottom: 3px solid var(--gold);
+}
+.musical-stage .musical-wrap {
+  display: grid;
+  grid-template-columns: 44% 56%;
+  align-items: center;
+  padding-block: 36px;
+}
+.musical-stage img {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  object-position: 45% 42%;
+  border-radius: 45% 45% var(--cypher-radius-lg) var(--cypher-radius-lg) / 18% 18% var(--cypher-radius-lg) var(--cypher-radius-lg);
+  outline: 1px solid #f5c56880;
+  outline-offset: 6px;
+}
+.musical-bill { padding-right: 22px; font-size: 14px; }
+.musical-bill p:first-child {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .15em;
+}
+.musical-bill p:first-child::before {
+  content: '';
+  width: 32px;
+  border-top: 1px solid var(--gold);
+}
+.musical h1, .musical h2 { font-family: Georgia, 'Times New Roman', serif; font-weight: 700; }
+.musical h1 { margin: 26px 0; font-size: clamp(48px, 5.4vw, 72px); line-height: 1.02; letter-spacing: -.035em; }
+.musical h1 em { display: block; }
+.musical h1 em::after {
+  content: '';
+  display: inline-block;
+  width: .25em;
+  height: .25em;
+  margin-left: .08em;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #ff9a82, #f03840 42%, #b6152c);
+}
+.musical-bill strong { color: var(--gold); font-size: 16px; }
+.musical-ticket {
+  display: grid;
+  grid-template-columns: 2fr 3fr 298px;
+  gap: 24px;
+  align-items: center;
+  padding: 28px 0;
+  border-bottom: 1px dashed var(--cypher-color-disabled);
+}
+.musical-ticket fieldset { min-width: 0; }
+.musical-ticket legend { font-weight: 700; margin-bottom: 10px; }
+.musical-options { display: flex; gap: 10px; }
+.musical-options label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 4px;
+  font-size: 14px;
+  cursor: pointer;
+  border: 2px solid transparent;
+  background: white;
+  box-shadow: var(--cypher-shadow-low);
+  border-radius: var(--cypher-radius-md);
+}
+.musical-options b { display: block; }
+.musical-options input { accent-color: var(--cypher-color-interaction); width: 16px; height: 16px; }
+.musical-options label:has(:checked) { border-color: var(--cypher-color-interaction); color: var(--cypher-color-primary); }
+.musical-options label:has(:focus-visible), .musical a:focus-visible {
+  outline: 2px solid var(--cypher-color-interaction);
+  outline-offset: 3px;
+}
+.musical-action { text-align: center; }
+.musical-action p { font-size: 13px; margin-bottom: 12px; }
+.musical-action button { min-height: 48px; width: 100%; }
+.musical-story, .musical-location {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  align-items: center;
+  gap: 40px;
+  padding-block: 52px;
+}
+.musical h2 { font-size: clamp(32px, 3.5vw, 46px); line-height: 1.08; letter-spacing: -.025em; }
+.musical-story p, .musical address { color: var(--cypher-color-text); font-style: normal; line-height: 1.8; }
+.musical-scenes { display: grid; grid-template-columns: 32fr 27fr 27fr; gap: 12px; }
+.musical-scenes img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--cypher-radius-lg); }
+.musical-scenes img:first-child { aspect-ratio: 16 / 9; }
+.musical figcaption { margin-top: 12px; font-size: 13px; }
+.musical a { color: var(--cypher-color-primary); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.musical-location { grid-template-columns: 1fr auto; border-top: 1px dashed var(--cypher-color-disabled); margin-top: 36px; }
+.musical-location h2 { margin-bottom: 12px; font-size: 32px; }
+.musical-location a { padding-block: 12px; }
+
+@media (max-width: 1080px) {
+  .musical-ticket { grid-template-columns: 2fr 3fr; }
+  .musical-action { grid-column: 1 / -1; justify-self: center; }
+}
+@media (max-width: 759px) {
+  .musical-stage .musical-wrap, .musical-ticket, .musical-story, .musical-scenes, .musical-location {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .musical-stage .musical-wrap { padding-block: 0 22px; }
+  .musical-stage img { grid-row: 1; width: calc(100% + 40px); max-width: none; margin-inline: -20px; aspect-ratio: 16 / 9; border-radius: 0; outline: none; }
+  .musical-bill { padding: 0; }
+  .musical-bill p:first-child { font-size: 11px; letter-spacing: .1em; }
+  .musical h1 { margin: 10px 0; font-size: clamp(28px, 8.7vw, 52px); }
+  .musical h1 em { display: inline-block; white-space: nowrap; }
+  .musical-bill strong { font-size: 14px; }
+  .musical-ticket { padding-block: 20px; }
+  .musical-options label { flex-direction: column; gap: 4px; padding-block: 8px; font-size: 13px; text-align: center; }
+  .musical-action { width: 100%; }
+  .musical-story, .musical-location { padding-block: 32px; }
+}

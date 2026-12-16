@@ -1,81 +1,94 @@
-import { useMemo, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { Seat } from './types'
+import { sections, tiers, type Choice, type Section } from './venue'
 import './seat-picker.css'
 
-type Floor = Seat['floor']
-type SectionDefinition = { name: string; rows: number[]; demonstrative?: boolean }
+export { seatMap } from './venue'
 
-// H-108 is an internal stable ID: H, row 1, seat 08. The supplied source is a row-count plan, not a source-seat identifier.
-const sections: Record<Floor, SectionDefinition[]> = {
-  ground: [
-    { name: 'A', rows: [8, 9, 9, 8], demonstrative: true }, { name: 'B', rows: [9, 10, 10, 9], demonstrative: true },
-    { name: 'C', rows: [9, 10, 10, 9], demonstrative: true }, { name: 'D', rows: [8, 9, 9, 8], demonstrative: true },
-    { name: 'E', rows: [8, 9, 9, 10, 10, 10, 11, 11, 11, 12] }, { name: 'F', rows: [9, 10, 11, 11, 12, 12, 13, 13, 14, 10] },
-    { name: 'G', rows: [8, 9, 9, 10, 10, 10, 9, 9, 8], demonstrative: true }, { name: 'H', rows: [8, 9, 9, 10, 10, 10, 4, 4] },
-    { name: 'I', rows: [9, 10, 11, 11, 12, 12, 12, 13, 6, 6] }, { name: 'J', rows: [9, 9, 9, 10, 10, 10, 11, 11, 12, 12] },
-  ],
-  upper: [
-    { name: 'K', rows: [5, 5, 5, 5], demonstrative: true }, { name: 'L', rows: [6, 6, 6, 6] }, { name: 'M', rows: [13, 13, 4, 2] },
-    { name: 'N', rows: [6, 6, 6, 6] }, { name: 'O', rows: [5, 5, 5, 5] },
-  ],
+type Props = { tier?: Choice['tier']; selected: Seat[]; onChange: (seats: Seat[]) => void }
+
+function Plan({ tier, open }: Pick<Choice, 'tier'> & { open: (section: Section) => void }) {
+  const upper = tier === 'upper'
+  return <svg className="sp-plan" viewBox="0 0 1200 900" aria-label={upper ? 'Mezanino' : 'Térreo'}>
+    <text x={upper ? 775 : 600} y="66">Entrada ↓</text>
+    {upper ? <>
+      <path d="M90 275H1150" stroke="#f5c568" strokeWidth="5" />
+      <text x="600" y="465">Vista aberta para o palco</text>
+    </> : <path d="M600 105V685 M209 598 A476 476 0 0 1 991 598" fill="none" stroke="#737d97" strokeDasharray="10 12" strokeWidth="4" />}
+    {sections.filter(s => s.floor === (upper ? 'upper' : 'ground')).map(s => {
+      const active = s.tier === tier
+      return <g key={s.name} className="sp-block" role="button" aria-disabled={!active} tabIndex={active ? 0 : -1}
+        aria-label={`Setor ${s.name}, ${tiers[s.tier].label}, ${s.chairs.flat().length} lugares`}
+        onClick={() => active && open(s)} onKeyDown={event => {
+          if (active && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); open(s) }
+        }}>
+        <polygon points={s.outline} />
+        {s.chairs.flat().map(({ seat, x, y }) => <circle key={seat.id} cx={x} cy={y} r="2" />)}
+        <g transform={`translate(${s.center.x} ${s.center.y})`}>
+          <circle r="40" /><text y="17">{s.name}</text>
+        </g>
+      </g>
+    })}
+    <path d="M305 790L375 720H825L895 790V860H305Z" fill="#283453" stroke="#f5c568" strokeWidth="3" />
+    <text x="600" y="777">PALCO</text>
+    <rect x="415" y="800" width="370" height="40" rx="8" fill="#f5c568" />
+    <text x="600" y="832" style={{ fill: '#10152b', fontSize: 30 }}>TELÃO</text>
+  </svg>
 }
-const floorLabel: Record<Floor, string> = { ground: 'Térreo', upper: 'Superior (Mezanino)' }
-const layouts: Record<Floor, Array<Array<string | 'aisle' | 'space'>>> = {
-  ground: [['E', 'F', 'G', 'aisle', 'H', 'I', 'J'], ['A', 'B', 'aisle', 'C', 'D']],
-  upper: [['K', 'L', 'M', 'space', 'N', 'O']],
-}
 
-function seatId(section: string, row: number, number: number) { return `${section}-${row}${String(number).padStart(2, '0')}` }
-function makeSeats(floor: Floor, definition: SectionDefinition): Seat[] {
-  return definition.rows.flatMap((count, rowIndex) => Array.from({ length: count }, (_, index) => ({ id: seatId(definition.name, rowIndex + 1, index + 1), floor, section: definition.name, row: rowIndex + 1, number: index + 1 })))
-}
-export const seatMap = (floor: Floor) => sections[floor].flatMap((section) => makeSeats(floor, section))
-
-export default function SeatPicker({ selected, onChange }: { selected: Seat[]; onChange: (seats: Seat[]) => void }) {
-  const [floor, setFloor] = useState<Floor>('ground')
-  const [section, setSection] = useState('A')
-  const currentSections = sections[floor]
-  const currentDefinition = currentSections.find((item) => item.name === section) ?? currentSections[0]
-  const selectedIds = useMemo(() => new Set(selected.map((seat) => seat.id)), [selected])
-  const chooseSection = (next: string) => setSection(next)
-  const changeFloor = (next: Floor) => { setFloor(next); setSection(sections[next][0].name) }
-  const toggleSeat = (seat: Seat) => onChange(selectedIds.has(seat.id) ? selected.filter((item) => item.id !== seat.id) : [...selected, seat])
-  const definitionFor = (name: string) => currentSections.find((item) => item.name === name)!
-
-  return <section className="seat-picker" aria-label="Escolha de cadeiras">
-    <div className="seat-picker__floor-tabs" aria-label="Andar">
-      {(Object.keys(floorLabel) as Floor[]).map((item) => <button key={item} type="button" aria-pressed={floor === item} className={floor === item ? 'is-active' : ''} onClick={() => changeFloor(item)}>{floorLabel[item]}</button>)}
-    </div>
-    <div className="seat-picker__venue" data-floor={floor}>
-      <div className="seat-picker__venue-inner">
-        <div className="seat-picker__entrance">ENTRADA</div>
-        <p className="seat-picker__direction">Direção do telão ↓</p>
-        <div className="seat-picker__overview" aria-label={`Visão geral ${floorLabel[floor]}`}>
-          {layouts[floor].map((group, groupIndex) => <div className="seat-picker__overview-row" key={groupIndex}>
-            {group.map((cell, cellIndex) => {
-              if (cell === 'aisle') return <span className="seat-picker__aisle" key={`${cell}-${cellIndex}`}>CORREDOR</span>
-              if (cell === 'space') return <span className="seat-picker__entry-space" key={`${cell}-${cellIndex}`}>ESPAÇO DE ENTRADA</span>
-              const definition = definitionFor(cell)
-              const count = definition.rows.reduce((total, row) => total + row, 0)
-              return <button key={cell} type="button" className={`seat-picker__block ${section === cell ? 'is-active' : ''}`} aria-pressed={section === cell} onClick={() => chooseSection(cell)}>
-                <span>Seção {cell}</span><small>{count} lugares</small><i aria-hidden="true">{definition.rows.slice(0, 4).map((row, rowIndex) => <b key={rowIndex}>{Array.from({ length: Math.min(row, 7) }, (_, seatIndex) => <em key={seatIndex} />)}</b>)}</i>
-              </button>
-            })}
-          </div>)}
-          {floor === 'upper' && <div className="seat-picker__opening">ÁREA ABERTA ABAIXO DA FAIXA DO MEZANINO</div>}
-        </div>
-        <div className="seat-picker__screen">TELÃO</div>
+export default function SeatPicker({ tier = 'front', selected, onChange }: Props) {
+  const [section, setSection] = useState<Section>()
+  const [zoom, setZoom] = useState(1)
+  const viewport = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null)
+  function show(next?: Section) {
+    setSection(next)
+    setZoom(1)
+    const view = viewport.current!
+    view.scrollTop = view.scrollLeft = 0
+    view.focus({ preventScroll: true })
+  }
+  const ids = new Set(selected.map(s => s.id))
+  function toggle(seat: Seat) {
+    onChange(ids.has(seat.id) ? selected.filter(item => item.id !== seat.id) : [...selected, seat])
+  }
+  return <section className="sp-picker" aria-label="Escolha de cadeiras">
+    <div className="sp-tools">
+      {section ? <button onClick={() => show()}>← Voltar à planta</button> : <h2>{tier === 'upper' ? 'Mezanino' : 'Térreo'}</h2>}
+      <div>
+        <button aria-label="Reduzir zoom" disabled={zoom <= 1} onClick={() => setZoom(zoom - 0.25)}>−</button>
+        <button aria-label="Restaurar zoom" onClick={() => setZoom(1)}>{zoom * 100}%</button>
+        <button aria-label="Ampliar zoom" disabled={zoom >= 3} onClick={() => setZoom(zoom + 0.25)}>+</button>
       </div>
     </div>
-    <div className="seat-picker__detail">
-      <div><h3>Seção {currentDefinition.name}</h3>{currentDefinition.demonstrative && <p className="seat-picker__note">Contagem demonstrativa nesta seção{currentDefinition.name === 'K' ? ' (aproximação aprovada)' : ''}.</p>}</div>
-      <div className="seat-picker__map" aria-label={`${floorLabel[floor]}, seção ${currentDefinition.name}`}>
-        {currentDefinition.rows.map((count, rowIndex) => <div key={rowIndex} className="Row"><span className="RowNumber">F{rowIndex + 1}</span>{Array.from({ length: count }, (_, index) => {
-          const seat: Seat = { id: seatId(currentDefinition.name, rowIndex + 1, index + 1), floor, section: currentDefinition.name, row: rowIndex + 1, number: index + 1 }
-          return <button key={seat.id} type="button" className={`Seat Seat--enabled ${selectedIds.has(seat.id) ? 'Seat--selected' : ''}`} aria-pressed={selectedIds.has(seat.id)} aria-label={`Cadeira ${seat.number}, fileira ${seat.row}, seção ${seat.section}, ${floorLabel[seat.floor]}`} onClick={() => toggleSeat(seat)}>{seat.number}</button>
-        })}</div>)}
-      </div>
+    {section ? <p><strong>Setor {section.name}</strong> · Arraste para explorar. Toque na cadeira para marcar ou desmarcar.{section.demonstrative && ' Contagem demonstrativa.'}</p>
+      : <p>Escolha um setor em destaque. Amplie e arraste para explorar.</p>}
+    <div className="sp-view" tabIndex={0} ref={viewport} role="region" aria-label={section ? `Setor ${section.name}` : 'Visão geral'}
+      onPointerDown={e => {
+        drag.current = e.pointerType === 'mouse' && e.button === 0 ? { x: e.clientX, y: e.clientY, moved: false } : null
+      }} onPointerMove={e => {
+        const start = drag.current
+        if (!start || e.buttons !== 1) return
+        const dx = start.x - e.clientX, dy = start.y - e.clientY
+        if (!start.moved && Math.hypot(dx, dy) < 5) return
+        e.currentTarget.setPointerCapture(e.pointerId)
+        e.currentTarget.scrollBy(dx, dy)
+        drag.current = { x: e.clientX, y: e.clientY, moved: true }
+      }} onClickCapture={e => { if (e.detail && drag.current?.moved) e.stopPropagation() }}>
+      {section ? <div className="sp-detail" style={{ minWidth: (section.width * 50 + 80) * zoom, fontSize: 14 * zoom }}>
+        {[...section.chairs].reverse().map(row => <div className="Row" key={row[0].seat.row}>
+          <span className="RowNumber">F{row[0].seat.row}</span>
+          {row.map(({ seat }) => <button key={seat.id} className="Seat Seat--enabled" aria-pressed={ids.has(seat.id)}
+            aria-label={`Cadeira ${seat.number}, fileira ${seat.row}, setor ${seat.section}`} onClick={() => toggle(seat)}>
+            {ids.has(seat.id) && '✓'}{seat.number}
+          </button>)}
+        </div>)}
+
+      </div> : <div style={{ width: `${zoom * 100}%` }}><Plan tier={tier} open={show} /></div>}
     </div>
-    <aside className="seat-picker__summary" aria-live="polite"><strong>{selected.length} cadeira{selected.length === 1 ? '' : 's'} selecionada{selected.length === 1 ? '' : 's'}</strong>{selected.length > 0 && <ul>{selected.map((seat) => <li key={seat.id}><span>{floorLabel[seat.floor]} · Seção {seat.section} · Fileira {seat.row} · Cadeira {seat.number}</span><button type="button" aria-label={`Remover cadeira ${seat.id}`} onClick={() => onChange(selected.filter((item) => item.id !== seat.id))}>Remover</button></li>)}</ul>}</aside>
+    {section && <div className="sp-stage">↓ Palco</div>}
+    {!section && <div className="sp-shortcuts">{sections.filter(s => s.tier === tier).map(s =>
+      <button key={s.name} onClick={() => show(s)}>Setor {s.name}{selected.some(seat => seat.section === s.name) && ' ✓'}</button>)}</div>}
+    <small>Planta ilustrativa · Fileira 1 mais próxima do palco. Quantidades estimadas nos setores A–D, G e K.</small>
   </section>
 }

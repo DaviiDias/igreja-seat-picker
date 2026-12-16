@@ -3,10 +3,45 @@
 @import './catalog-base.css';
 @source './**/*.{ts,tsx}';
 
-:root { font-family: var(--cypher-font-sans); color: var(--cypher-color-text); background: var(--cypher-color-background); }
-* { box-sizing: border-box; } html, body, #root { max-width: 100%; } body { margin: 0; min-width: 320px; overflow-x: hidden; } main { max-width: 1080px; margin: 0 auto; padding: 56px 24px; } header { margin-bottom: 36px; }
-.eyebrow { color: var(--cypher-color-primary); font-size: 12px; font-weight: 700; letter-spacing: .14em; } h1 { font-size: 42px; line-height: 1.1; margin: 12px 0; } h2 { font-size: 26px; margin-top: 0; } p { line-height: 1.6; }
-nav { display: flex; gap: 10px; margin-bottom: 24px; } nav b { border-bottom: 2px solid var(--cypher-color-disabled); padding: 10px 14px; color: var(--cypher-color-text-auxiliary); font-size: 14px; } nav b.active { border-color: var(--cypher-color-primary); color: var(--cypher-color-primary); }
-.card { background: var(--cypher-color-white); border: 1px solid var(--cypher-color-disabled); border-radius: var(--cypher-radius-lg); padding: 32px; box-shadow: var(--cypher-shadow-low); } .card--seats { overflow: hidden; } .step-heading { align-items: flex-start; display: flex; gap: 16px; justify-content: space-between; }.step-heading > button { flex: 0 0 auto; }.muted { color: var(--cypher-color-text-auxiliary); } .code { font-family: monospace; overflow-wrap: anywhere; background: var(--cypher-color-background); padding: 12px; border-radius: var(--cypher-radius-sm); } li { margin: 12px 0; }.confirmation-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
-@media (max-width: 600px) { main { padding: 32px 16px; } h1 { font-size: 34px; } .card { padding: 20px; } .step-heading { flex-direction: column; } .step-heading > button { align-self: flex-start; } nav { gap: 4px; } nav b { padding: 10px 8px; } }
-@media (max-width: 390px) { main { padding-inline: 12px; } .card { padding: 16px; } h1 { font-size: 30px; } }
+:root { font-family: var(--cypher-font-sans); color: #10152b; background: #faf7f1; }
+h1:focus { outline: none; }
+main [data-variant='primary'] {
+  --cypher-size-button-face-height: 48px;
+  min-height: 48px;
+  background: transparent;
+}
+main [data-slot='button-face'] { padding-inline: 12px; font-size: 15px; }
+main [data-slot='button-face-fill'] { background: #182445; }
+main [data-slot='button-face-shadow'] { box-shadow: 0 3px 8px #10152b26; }
+main [data-slot='button-face-inner'], main [data-slot='button-face-stroke'], main [data-slot='label-shadow'] { display: none; }
+main [data-slot='button-face'] [data-slot='button-label'] { color: #fff6e6; }
+main button:enabled:hover [data-slot='button-face-fill'] { background: #304679; }
+main button:disabled [data-slot='button-face-fill'] { background: #e4e7ef; }
+main button:disabled [data-slot='button-label'] { color: #50586d; }
+main [data-slot='button-background-shadow'] { box-shadow: 0 2px 5px #10152b20; }
+main [data-slot='button-background-face'] { background: white; border: 1px solid #b6bbca; box-shadow: none; }
+.receipt {
+  max-width: 650px;
+  margin: clamp(20px, 7vh, 92px) auto;
+  width: calc(100% - 32px);
+  background: white;
+  box-shadow: var(--cypher-shadow-low);
+  border-radius: var(--cypher-radius-lg);
+  font-size: 15px;
+}
+.receipt header, .receipt section { padding: clamp(20px, 5vw, 40px); }
+.receipt header {
+  border-radius: inherit;
+  border-bottom: 3px solid #f5c568;
+  background: linear-gradient(130deg, #273763, #10152b);
+  color: #fff6e6;
+}
+.receipt header strong { color: #f5c568; }
+.receipt h1 { font: bold clamp(30px, 6vw, 48px)/1.05 Georgia, serif; margin: 18px 0; }
+.receipt h2 { font: bold 26px/1.2 Georgia, serif; margin: 24px 0 12px; }
+.receipt li, .receipt-total, .receipt-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.receipt li { border-top: 1px solid #dde0e8; padding: 12px 0; }
+.receipt-total { padding: 20px 0; border-top: 1px dashed #abb1c0; font-weight: 600; }
+.receipt-total strong { font-size: 22px; }
+.receipt-actions button { flex: auto; min-height: 48px; cursor: pointer; }
+@media (max-width: 480px) { .receipt { font-size: 14px; } .receipt-actions button { width: 100%; } }

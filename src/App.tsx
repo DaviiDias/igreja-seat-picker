@@ -1,20 +1,59 @@
-import { useState } from 'react';
-import { Button } from './components/ui/Button';
-import SeatPicker from './features/seats/SeatPicker';
-import { clearSeats, loadSeats, saveSeats, type Seat } from './lib/storage';
+import { useEffect, useState } from 'react'
+import { Button } from './components/ui/Button'
+import LandingPage from './features/event/LandingPage'
+import Checkout, { currency } from './features/seats/Checkout'
+import { tiers, type Choice } from './features/seats/venue'
+import type { Seat } from './features/seats/types'
+import { loadSelection, saveSelection, type Selection } from './lib/storage'
 
-type Step = 'event' | 'seats' | 'confirm';
+const start: Choice = { day: 11, tier: 'front' }
+type Page = Selection & { step: 'event' | 'checkout' | 'confirm' }
+
+function restore(): Page {
+  const saved = loadSelection()
+  return saved ? { ...saved, step: saved.confirmed ? 'confirm' : 'checkout' }
+    : { step: 'event', choice: start, seats: [], confirmed: false }
+}
 
 export default function App() {
-  const [initialSeats] = useState(loadSeats);
-  const [step, setStep] = useState<Step>(initialSeats.length ? 'confirm' : 'event');
-  const [selected, setSelected] = useState<Seat[]>(initialSeats);
-  const goConfirm = () => { if (selected.length) { saveSeats(selected); setStep('confirm'); } };
-  const floorName = (seat: Seat) => seat.floor === 'ground' ? 'Térreo' : 'Superior (Mezanino)';
+  const [{ step, choice, seats }, setPage] = useState(restore)
+  useEffect(() => {
+    const heading = document.querySelector('h1')
+    if (heading) {
+      heading.tabIndex = -1
+      heading.focus({ preventScroll: true })
+    }
+    document.documentElement.scrollTop = 0
+  }, [step])
 
-  return <main><header><span className="eyebrow">DEMONSTRAÇÃO</span><h1>Encontro de comunidade</h1><p>Uma experiência fictícia para conhecer o fluxo de escolha de lugares.</p></header><nav aria-label="Etapas"><b className={step === 'event' ? 'active' : ''}>Evento</b><b className={step === 'seats' ? 'active' : ''}>Escolha</b><b className={step === 'confirm' ? 'active' : ''}>Confirmação</b></nav>
-    {step === 'event' && <section className="card"><h2>Participe do encontro</h2><p>Este é um evento demonstrativo, sem data, preço ou reserva real.</p><Button onClick={() => setStep('seats')}>Escolher lugares</Button></section>}
-    {step === 'seats' && <section className="card card--seats"><div className="step-heading"><div><h2>Escolha de lugares</h2><p className="muted">Escolha entre Térreo e Superior (Mezanino). As fileiras seguem a numeração do mapa; a orientação física é ilustrativa.</p></div><Button variant="background" onClick={() => setStep('event')}>Voltar ao evento</Button></div><SeatPicker selected={selected} onChange={setSelected}/><Button disabled={!selected.length} onClick={goConfirm}>Continuar para confirmação</Button></section>}
-    {step === 'confirm' && <section className="card"><h2>Seleção confirmada</h2><p>Registro local demonstrativo — não é ticket nem reserva real multiusuário.</p><ul>{selected.map(seat => <li key={seat.id}><strong>{floorName(seat)}</strong> · seção {seat.section} · fileira {seat.row} · cadeira {seat.number}</li>)}</ul><p className="code">Código demonstrativo: DEMO-{selected.map(seat => seat.id).join('-')}</p><div className="confirmation-actions"><Button variant="background" onClick={() => setStep('seats')}>Voltar à seleção</Button><Button onClick={() => { clearSeats(); setSelected([]); setStep('event'); }}>Começar novamente</Button></div></section>}
-  </main>;
+  function go(step: Page['step'], choice: Choice, seats: Seat[] = []) {
+    const page = { step, choice, seats, confirmed: step === 'confirm' }
+    saveSelection(page)
+    setPage(page)
+  }
+  if (step === 'event') return <LandingPage initial={choice} onCheckout={c => go('checkout', c)} />
+  if (step === 'checkout') return <Checkout initial={choice} initialSeats={seats}
+    onBack={c => go('event', c)} onConfirm={(c, items) => go('confirm', c, items)}
+    onDraft={(c, items) => saveSelection({ choice: c, seats: items, confirmed: false })} />
+
+  const { label, price } = tiers[choice.tier]
+  return <main className="receipt">
+    <header>
+      <p>O Rei do Meu Nariz · IPALPHA Tamboré</p>
+      <h1>Seleção confirmada</h1>
+      <strong>{choice.day} de dezembro de 2026 · 19h30</strong>
+    </header>
+    <section>
+      <p>Demonstração sem cobrança. Esta seleção não vale como ingresso ou reserva.</p>
+      <h2>{choice.tier === 'upper' ? 'Andar superior' : 'Térreo'} · {label}</h2>
+      <ul>{seats.map(s => <li key={s.id}>
+        <span>Setor {s.section} · Fila {s.row} · Cadeira {s.number}</span><b>{currency.format(price)}</b>
+      </li>)}</ul>
+      <div className="receipt-total">Total demonstrativo <strong>{currency.format(price * seats.length)}</strong></div>
+      <div className="receipt-actions">
+        <Button variant="background" onClick={() => go('checkout', choice, seats)}>Editar seleção</Button>
+        <Button onClick={() => go('event', start)}>Começar novamente</Button>
+      </div>
+    </section>
+  </main>
 }
