@@ -1,0 +1,12 @@
+@import '@fontsource-variable/montserrat';
+@import 'tailwindcss';
+@import './catalog-base.css';
+@source './**/*.{ts,tsx}';
+
+:root { font-family: var(--cypher-font-sans); color: var(--cypher-color-text); background: var(--cypher-color-background); }
+* { box-sizing: border-box; } html, body, #root { max-width: 100%; } body { margin: 0; min-width: 320px; overflow-x: hidden; } main { max-width: 1080px; margin: 0 auto; padding: 56px 24px; } header { margin-bottom: 36px; }
+.eyebrow { color: var(--cypher-color-primary); font-size: 12px; font-weight: 700; letter-spacing: .14em; } h1 { font-size: 42px; line-height: 1.1; margin: 12px 0; } h2 { font-size: 26px; margin-top: 0; } p { line-height: 1.6; }
+nav { display: flex; gap: 10px; margin-bottom: 24px; } nav b { border-bottom: 2px solid var(--cypher-color-disabled); padding: 10px 14px; color: var(--cypher-color-text-auxiliary); font-size: 14px; } nav b.active { border-color: var(--cypher-color-primary); color: var(--cypher-color-primary); }
+.card { background: var(--cypher-color-white); border: 1px solid var(--cypher-color-disabled); border-radius: var(--cypher-radius-lg); padding: 32px; box-shadow: var(--cypher-shadow-low); } .card--seats { overflow: hidden; } .step-heading { align-items: flex-start; display: flex; gap: 16px; justify-content: space-between; }.step-heading > button { flex: 0 0 auto; }.muted { color: var(--cypher-color-text-auxiliary); } .code { font-family: monospace; overflow-wrap: anywhere; background: var(--cypher-color-background); padding: 12px; border-radius: var(--cypher-radius-sm); } li { margin: 12px 0; }.confirmation-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+@media (max-width: 600px) { main { padding: 32px 16px; } h1 { font-size: 34px; } .card { padding: 20px; } .step-heading { flex-direction: column; } .step-heading > button { align-self: flex-start; } nav { gap: 4px; } nav b { padding: 10px 8px; } }
+@media (max-width: 390px) { main { padding-inline: 12px; } .card { padding: 16px; } h1 { font-size: 30px; } }
