@@ -66,7 +66,7 @@ export default function Checkout({ initial, initialSeats = [], onDraft, onBack, 
         {selected.length ? <ul>{selected.map(seat => <li key={seat.id}>
           <span><b>Setor {seat.section}</b> · Fila {seat.row} · {placeLabel(seat)}</span>
           <button className="sp-see" aria-haspopup="dialog" aria-label={`Ver do seu lugar ${seat.id}`} onClick={() => setPreview(seat)}>
-            <img loading="lazy" src={`/tambore/${seat.section}.jpg`} alt="" width="80" height="45" />
+            <img loading="lazy" src={`/tambore/${seat.section}.jpg`} alt="" width="1200" height="675" />
             <span>Ver do seu lugar<small>Prévia do setor {seat.section}</small></span>
           </button>
           <button aria-label={`Remover ${kindOf.get(seat.id) === 'wheelchair' ? 'espaço' : 'cadeira'} ${seat.id}`} onClick={() => update(selected.filter(s => s.id !== seat.id))}>Remover</button>
