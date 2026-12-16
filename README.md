@@ -18,4 +18,4 @@ Abra `http://127.0.0.1:5178`. A confirmação persiste somente em `localStorage`
 
 ## Componentes e proveniência
 
-Os tokens locais vêm de `D:/WorkSpace/Design System/dry-components-design/dry-components-design/dist/tokens/cypher.css` e `tailwind.css`; o `Button` é o componente real copiado do catálogo local. O CSS/markup estrutural de cadeiras (`.Seat`, `.Row`) foi adaptado de [gcedo/react-seatmap](https://github.com/gcedo/react-seatmap), sob MIT integral em `public/licenses/react-seatmap.txt`. O upstream não fornece assets de cadeira, portanto nenhum SVG foi inventado.
+A interface reutiliza componentes e tokens de um catálogo local. O CSS/markup dos assentos foi adaptado de [gcedo/react-seatmap](https://github.com/gcedo/react-seatmap), com a licença MIT preservada em `public/licenses/react-seatmap.txt`.
