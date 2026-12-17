@@ -8,6 +8,14 @@ export const tiers = {
   upper: { label: 'Mezanino', price: 5 },
 }
 
+// Demo inventory only. Keep wheelchair spaces and wide chairs available.
+export const unavailable = new Set([
+  'A-204', 'A-205', 'B-306', 'B-307', 'C-503', 'C-504', 'D-706', 'D-707',
+  'E-404', 'E-405', 'F-608', 'F-609', 'G-302', 'G-303', 'H-505', 'H-506',
+  'I-706', 'I-707', 'J-202', 'J-203', 'K-303', 'K-304', 'L-204', 'L-205',
+  'M-208', 'M-209', 'N-302', 'N-303', 'O-402', 'O-403',
+])
+
 type Chair = { seat: Seat; x: number; y: number; kind: 'regular' | 'wide' | 'wheelchair' }
 const rows = new Map<string, Chair[][]>()
 
@@ -40,14 +48,56 @@ function outline(chairs: Chair[][], upper: boolean) {
     const margin = (c: Chair) => (c.kind === 'regular' ? .33 : .62) / r
     return { r, left: angle(first) - margin(first), right: angle(last) + margin(last) }
   })
+  // Follow the aisle continuously, stepping only at a true cut-out (e.g. the booth).
+  function side(key: 'left' | 'right') {
+    const points: string[] = []
+    edges.forEach((e, i) => {
+      const prev = edges[i - 1]
+      if (prev && Math.abs(prev[key] - e[key]) * e.r > .8) {
+        points.push(point(prev.r + .32, prev[key]), point(e.r - .32, e[key]))
+      }
+      points.push(point(e.r, e[key]))
+    })
+    return (key === 'left' ? points.reverse() : points).map(p => `L${p}`)
+  }
   const first = edges[0], last = edges[edges.length - 1]
   const a = first.r - .41, b = last.r + .41
   return [
     `M${point(a, first.left)} A${a} ${a} 0 0 0 ${point(a, first.right)}`,
-    ...edges.map(e => `L${point(e.r, e.right)}`),
+    ...side('right'),
     `L${point(b, last.right)} A${b} ${b} 0 0 1 ${point(b, last.left)}`,
-    ...edges.reverse().map(e => `L${point(e.r, e.left)}`), 'Z',
+    ...side('left'), 'Z',
   ].join(' ')
+}
+
+// Rotate the whole block toward the stage, never individual rows. The outline,
+// seat centres and gaps all use the same rigid transform as the overview.
+function detailLayout(chairs: Chair[][]) {
+  const all = chairs.flat()
+  const first = all[0], lastLeft = chairs[chairs.length - 1][0]
+  const angles = all.map(angle)
+  const rotation = first.seat.floor === 'upper' ? 0 : first.seat.section === 'A'
+    ? Math.atan2(lastLeft.x - first.x, lastLeft.y - first.y)
+    : (Math.min(...angles) + Math.max(...angles)) / 2
+  const sin = Math.sin(rotation), cos = Math.cos(rotation)
+  const project = (c: Chair) => ({
+    x: c.x * cos - c.y * sin, y: c.x * sin + c.y * cos,
+    tilt: c.seat.floor === 'upper' ? 0 : rotation - angle(c),
+  })
+  const points = all.map(project)
+  const xs = points.map(p => p.x), ys = points.map(p => p.y)
+  // Fit a 44px touch target and a small gap at the tightest seat pitch.
+  const pitch = Math.min(...chairs.flatMap(row => row.slice(1).map((c, i) => Math.hypot(c.x - row[i].x, c.y - row[i].y))))
+  const scale = 49 / pitch
+  const left = Math.min(...xs) - .72, top = Math.min(...ys) - .62
+  const width = (Math.max(...xs) + .72 - left) * scale
+  const height = (Math.max(...ys) + .62 - top) * scale
+  const transform = `scale(${scale}) translate(${-left} ${-top}) rotate(${rotation * 180 / Math.PI})`
+  const rows = chairs.map(row => row.map(c => {
+    const p = project(c)
+    return { ...c, x: (p.x - left) * scale, y: (p.y - top) * scale, tilt: p.tilt }
+  }))
+  return { rows, width, height, transform }
 }
 
 export const sections = Array.from(rows, ([name, chairs]) => {
@@ -56,8 +106,7 @@ export const sections = Array.from(rows, ([name, chairs]) => {
   const tier: Choice['tier'] = floor === 'upper' ? 'upper' : name <= 'D' ? 'front' : 'back'
   const mid = chairs[Math.floor((chairs.length - 1) / 2)]
   const center = { x: mid.reduce((n, c) => n + c.x, 0) / mid.length, y: mid.reduce((n, c) => n + c.y, 0) / mid.length }
-  const width = Math.max(...chairs.map(row => row.reduce((n, c) => n + (c.kind === 'regular' ? 1 : 2), 0)))
-  return { name, tier, floor, chairs, outline: outline(chairs, floor === 'upper'), center, width }
+  return { name, tier, floor, chairs, outline: outline(chairs, floor === 'upper'), center, detail: detailLayout(chairs) }
 })
 export type Section = typeof sections[number]
 export const seatMap = (floor: Seat['floor']) => sections.filter(s => s.floor === floor).flatMap(s => s.chairs.flat().map(c => c.seat))

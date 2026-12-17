@@ -29,9 +29,11 @@ export default function Checkout({ initial, initialSeats = [], onDraft, onBack, 
     return !selected.length || window.confirm('Ao continuar, você perderá as cadeiras selecionadas. Deseja prosseguir?')
   }
   function change(next: Choice) {
-    if ((next.day === day && next.tier === tier) || !canDiscard()) return
+    if (next.day === day && next.tier === tier) return true
+    if (!canDiscard()) return false
     update([])
     setChoice(next)
+    return true
   }
   return <main className="sp-checkout">
     <div className="sp-heading">
@@ -52,7 +54,7 @@ export default function Checkout({ initial, initialSeats = [], onDraft, onBack, 
     </div>
     <div className="sp-grid">
       <div className="sp-map-area">
-        <SeatPicker key={`${day}-${tier}`} tier={tier} selected={selected} onChange={update} />
+        <SeatPicker key={day} tier={tier} selected={selected} onChange={update} onTier={next => change({ day, tier: next })} />
         {selected.length > 0 && <button className="sp-review" onClick={() => {
           const summary = document.getElementById('resumo')!
           summary.focus()

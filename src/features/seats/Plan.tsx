@@ -1,5 +1,5 @@
 import plan from './model/plan.json'
-import { sections, tiers, type Choice, type Section } from './venue'
+import { sections, tiers, unavailable, type Section } from './venue'
 
 const points = (face: number[][]) => face.map(p => p.join(',')).join(' ')
 
@@ -15,29 +15,30 @@ function Stage() {
   </g>
 }
 
-type Props = Pick<Choice, 'tier'> & { open: (section: Section) => void; selected: Set<string> }
-export default function Plan({ tier, open, selected }: Props) {
-  const upper = tier === 'upper'
-  return <svg className="sp-plan" viewBox={upper ? '-17 14 34 12' : '-24.5 -11 49 35.5'} aria-label={upper ? 'Mezanino' : 'Térreo'}>
-    {upper ? <><text y="16.6">↑ Palco</text><path d="M-15 18.5H15" stroke="#f5c568" strokeWidth=".08" /></> : <Stage />}
-    <text y={upper ? 25 : 23.7}>Entrada ↑</text>
-    {sections.filter(s => s.floor === (upper ? 'upper' : 'ground')).map(s => {
-      const active = s.tier === tier
-      return <g key={s.name} className="sp-block" role="button" aria-disabled={!active} tabIndex={active ? 0 : -1}
-        aria-label={`Setor ${s.name}, ${tiers[s.tier].label}, ${s.chairs.flat().length} lugares`}
-        onClick={() => active && open(s)} onKeyDown={event => {
-          if (active && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); open(s) }
+type Props = { open: (section: Section) => void; selected: Set<string> }
+export default function Plan({ open, selected }: Props) {
+  return <svg className="sp-plan" viewBox="-24.5 -11 49 41.5" aria-label="Térreo e mezanino">
+    <Stage />
+    <text y="23.6">Mezanino</text>
+    <text y="29.6">Entrada ↑</text>
+    {sections.map(s => {
+      const free = s.chairs.flat().filter(c => !unavailable.has(c.seat.id)).length
+      return <g key={s.name} className="sp-block" role="button" tabIndex={0}
+        transform={s.floor === 'upper' ? 'translate(0 5)' : undefined}
+        aria-label={`Setor ${s.name}, ${tiers[s.tier].label}, ${free} lugares disponíveis`}
+        onClick={() => open(s)} onKeyDown={event => {
+          if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(s) }
         }}>
         <path d={s.outline} />
         {s.chairs.flat().map(({ seat, x, y, kind }) => {
-          const fill = selected.has(seat.id) ? '#fff' : 'currentColor'
+          const fill = unavailable.has(seat.id) ? '#8993aa' : selected.has(seat.id) ? '#fff' : 'currentColor'
           if (kind === 'regular') return <circle key={seat.id} cx={x} cy={y} r=".17" fill={fill} />
           const h = kind === 'wide' ? .34 : 1.36
           return <rect key={seat.id} x={x - .43} y={y - h / 2} width=".86" height={h} rx=".13" fill={fill}
             transform={`rotate(${-Math.atan2(x, y + 8.45) * 180 / Math.PI} ${x} ${y})`} />
         })}
         <g transform={`translate(${s.center.x} ${s.center.y})`}>
-          <circle r={upper ? '1' : '1.16'} fill="currentColor" stroke="#10152b" strokeWidth=".09" />
+          <circle r={s.floor === 'upper' ? '1' : '1.16'} fill="currentColor" stroke="#10152b" strokeWidth=".09" />
           <text dy=".35em">{s.name}</text>
         </g>
       </g>

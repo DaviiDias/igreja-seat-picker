@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import Checkout, { type Choice } from './Checkout'
-import { kindOf, sections, seatMap } from './venue'
+import { kindOf, sections, seatMap, unavailable } from './venue'
 import views from './model/views.json'
 
 const counts = {
@@ -51,6 +51,20 @@ it('mantém corredores livres, raios do leque, faixa superior e espaçamento sem
   expect(last[1].x - last[0].x).toBeCloseTo(.54)
 })
 
+it('projeta cada setor em uma única escala, sem recentralizar as fileiras curtas', () => {
+  for (const section of sections) {
+    const original = section.chairs.flat(), detail = section.detail.rows.flat()
+    const distance = (points: { x: number; y: number }[], i: number) =>
+      Math.hypot(points[i].x - points[0].x, points[i].y - points[0].y)
+    const scale = distance(detail, 1) / distance(original, 1)
+    detail.forEach((chair, i) => {
+      expect(chair.seat.id).toBe(original[i].seat.id)
+      expect(distance(detail, i)).toBeCloseTo(distance(original, i) * scale, 5)
+      if (section.floor === 'upper') expect(chair.tilt).toBe(0)
+    })
+  }
+})
+
 function setup(tier: Choice['tier'] = 'back') {
   const user = userEvent.setup(), onConfirm = vi.fn(), onBack = vi.fn()
   render(<Checkout initial={{ tier, day: 11 }} onBack={onBack} onConfirm={onConfirm} />)
@@ -60,11 +74,33 @@ const button = (name: RegExp) => screen.getByRole('button', { name })
 afterEach(() => vi.restoreAllMocks())
 
 describe('Checkout', () => {
-  it('abre na planta, filtra setores, amplia e navega pelo teclado', async () => {
+  it('libera os 15 setores, ajusta o preço e impede a seleção dos lugares indisponíveis', async () => {
+    const { user } = setup()
+    expect(screen.getAllByRole('button', { name: /^Setor [A-O],/ })).toHaveLength(15)
+    expect(unavailable.size).toBe(30)
+    for (const id of unavailable) expect(kindOf.get(id)).toBe('regular')
+    await user.click(button(/Setor A,/))
+    expect(button(/Frente/)).toHaveAttribute('aria-pressed', 'true')
+    const taken = button(/Cadeira 4, fileira 2, setor A, indisponível/)
+    expect(taken).toBeDisabled()
+    await user.click(taken)
+    expect(button(/Continuar/)).toBeDisabled()
+    button(/Cadeira 3, fileira 2,/).focus()
+    await user.keyboard('{ArrowRight}')
+    expect(button(/Cadeira 6, fileira 2,/)).toHaveFocus()
+    await user.keyboard('{Enter}')
+    expect(screen.getByText('R$ 9,00')).toBeVisible()
+    await user.click(button(/Voltar à planta/))
+    vi.spyOn(window, 'confirm').mockReturnValue(false)
+    await user.click(button(/Setor I,/))
+    expect(button(/Remover cadeira A-206/)).toBeVisible()
+    expect(screen.getByLabelText('Visão geral')).toBeInTheDocument()
+  })
+
+  it('abre na planta, amplia e navega pelo teclado', async () => {
     const { user } = setup()
     expect(screen.queryAllByRole('button', { name: /^Cadeira / })).toHaveLength(0)
     expect(button(/Continuar/)).toBeDisabled()
-    await user.click(button(/Setor A,/))
     expect(screen.getByLabelText('Visão geral')).toBeInTheDocument()
     await user.click(button(/Ampliar/))
     expect(button(/Restaurar/)).toHaveTextContent('125%')
@@ -110,7 +146,7 @@ describe('Checkout', () => {
     confirm.mockReturnValue(true)
     await user.click(button(/Mezanino/))
     expect(button(/Continuar/)).toBeDisabled()
-    expect(screen.queryByLabelText(/Setor A,/)).toBeNull()
+    expect(button(/Setor A,/)).toBeVisible()
     await user.click(button(/Setor M,/))
     await user.click(button(/Cadeira 2, fileira 4,/))
     expect(screen.getByText('R$ 5,00')).toBeInTheDocument()

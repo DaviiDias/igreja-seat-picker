@@ -92,7 +92,7 @@ async function journey(name, width, height, touch) {
   await capture('fundo')
   await change(/Mezanino/, true)
   await total(0)
-  assert.equal(await button(/Setor A,/).count(), 0)
+  assert.equal(await button(/Setor [A-O],/).count(), 15)
   await capture('mezanino')
   await press(/Setor M,/)
   await activate(chair('M', 13))
