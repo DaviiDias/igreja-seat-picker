@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Button } from './components/ui/Button'
 import LandingPage from './features/event/LandingPage'
 import Checkout, { currency } from './features/seats/Checkout'
-import { tiers, type Choice } from './features/seats/venue'
+import { placeLabel, tiers, type Choice } from './features/seats/venue'
 import type { Seat } from './features/seats/types'
 import { loadSelection, saveSelection, type Selection } from './lib/storage'
 
@@ -47,7 +47,7 @@ export default function App() {
       <p>Demonstração sem cobrança. Esta seleção não vale como ingresso ou reserva.</p>
       <h2>{choice.tier === 'upper' ? 'Andar superior' : 'Térreo'} · {label}</h2>
       <ul>{seats.map(s => <li key={s.id}>
-        <span>Setor {s.section} · Fila {s.row} · Cadeira {s.number}</span><b>{currency.format(price)}</b>
+        <span>Setor {s.section} · Fila {s.row} · {placeLabel(s)}</span><b>{currency.format(price)}</b>
       </li>)}</ul>
       <div className="receipt-total">Total demonstrativo <strong>{currency.format(price * seats.length)}</strong></div>
       <div className="receipt-actions">

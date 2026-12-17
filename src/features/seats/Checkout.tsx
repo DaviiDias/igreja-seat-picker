@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import SeatPicker from './SeatPicker'
 import type { Seat } from './types'
-import { tiers, type Choice } from './venue'
+import SeatPreview, { previewUrl } from './SeatPreview'
+import { kindOf, placeLabel, tiers, type Choice } from './venue'
 
 export type { Choice }
 type Props = {
@@ -17,6 +18,7 @@ export const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', curr
 export default function Checkout({ initial, initialSeats = [], onDraft, onBack, onConfirm }: Props) {
   const [choice, setChoice] = useState(initial)
   const [selected, setSelected] = useState(initialSeats)
+  const [preview, setPreview] = useState<Seat>()
   function update(seats: Seat[]) {
     setSelected(seats)
     onDraft?.(choice, seats)
@@ -27,9 +29,11 @@ export default function Checkout({ initial, initialSeats = [], onDraft, onBack, 
     return !selected.length || window.confirm('Ao continuar, você perderá as cadeiras selecionadas. Deseja prosseguir?')
   }
   function change(next: Choice) {
-    if ((next.day === day && next.tier === tier) || !canDiscard()) return
+    if (next.day === day && next.tier === tier) return true
+    if (!canDiscard()) return false
     update([])
     setChoice(next)
+    return true
   }
   return <main className="sp-checkout">
     <div className="sp-heading">
@@ -50,7 +54,7 @@ export default function Checkout({ initial, initialSeats = [], onDraft, onBack, 
     </div>
     <div className="sp-grid">
       <div className="sp-map-area">
-        <SeatPicker key={`${day}-${tier}`} tier={tier} selected={selected} onChange={update} />
+        <SeatPicker key={day} tier={tier} selected={selected} onChange={update} onTier={next => change({ day, tier: next })} />
         {selected.length > 0 && <button className="sp-review" onClick={() => {
           const summary = document.getElementById('resumo')!
           summary.focus()
@@ -62,8 +66,12 @@ export default function Checkout({ initial, initialSeats = [], onDraft, onBack, 
         <p>{day} dez 2026 · 19h30</p>
         <p>{label} · {currency.format(price)} por lugar</p>
         {selected.length ? <ul>{selected.map(seat => <li key={seat.id}>
-          <span><b>Setor {seat.section}</b> · Fila {seat.row} · Cadeira {seat.number}</span>
-          <button aria-label={`Remover cadeira ${seat.id}`} onClick={() => update(selected.filter(s => s.id !== seat.id))}>Remover</button>
+          <span><b>Setor {seat.section}</b> · Fila {seat.row} · {placeLabel(seat)}</span>
+          <button className="sp-see" aria-haspopup="dialog" aria-label={`Ver do seu lugar ${seat.id}`} onClick={() => setPreview(seat)}>
+            <img loading="lazy" src={previewUrl(seat)} alt={`Vista aproximada do lugar ${seat.id}`} width="768" height="432" />
+            <span>Ver do seu lugar<small>Prévia de {seat.id}</small></span>
+          </button>
+          <button aria-label={`Remover ${kindOf.get(seat.id) === 'wheelchair' ? 'espaço' : 'cadeira'} ${seat.id}`} onClick={() => update(selected.filter(s => s.id !== seat.id))}>Remover</button>
         </li>)}</ul> : <p className="sp-empty">Selecione ao menos uma cadeira para continuar.</p>}
         <div className="sp-total" aria-live="polite" aria-atomic="true">
           <span>{selected.length} {selected.length === 1 ? 'lugar' : 'lugares'}</span>
@@ -73,5 +81,6 @@ export default function Checkout({ initial, initialSeats = [], onDraft, onBack, 
         <small>Demonstração · Sem cobrança ou reserva real.</small>
       </aside>
     </div>
+    {preview && <SeatPreview seat={preview} close={() => setPreview(undefined)} />}
   </main>
 }

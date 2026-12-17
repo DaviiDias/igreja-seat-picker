@@ -1,4 +1,4 @@
-import { sections, type Choice } from '../features/seats/venue'
+import { sections, unavailable, type Choice } from '../features/seats/venue'
 import type { Seat } from '../features/seats/types'
 
 export const STORAGE_KEY = 'igreja-seat-picker-selection'
@@ -18,7 +18,7 @@ export function loadSelection(): Selection | null {
     const seats: Seat[] = []
     for (const id of ids) {
       const seat = available.get(id)
-      if (!seat) return null
+      if (!seat || unavailable.has(id)) return null
       seats.push(seat)
     }
     return { choice: { day, tier }, seats, confirmed }
