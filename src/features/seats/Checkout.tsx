@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import SeatPicker from './SeatPicker'
 import type { Seat } from './types'
-import SeatPreview from './SeatPreview'
+import SeatPreview, { previewUrl } from './SeatPreview'
 import { kindOf, placeLabel, tiers, type Choice } from './venue'
 
 export type { Choice }
@@ -68,8 +68,8 @@ export default function Checkout({ initial, initialSeats = [], onDraft, onBack, 
         {selected.length ? <ul>{selected.map(seat => <li key={seat.id}>
           <span><b>Setor {seat.section}</b> · Fila {seat.row} · {placeLabel(seat)}</span>
           <button className="sp-see" aria-haspopup="dialog" aria-label={`Ver do seu lugar ${seat.id}`} onClick={() => setPreview(seat)}>
-            <img loading="lazy" src={`/tambore/${seat.section}.jpg`} alt="" width="1200" height="675" />
-            <span>Ver do seu lugar<small>Prévia do setor {seat.section}</small></span>
+            <img loading="lazy" src={previewUrl(seat)} alt={`Vista aproximada do lugar ${seat.id}`} width="768" height="432" />
+            <span>Ver do seu lugar<small>Prévia de {seat.id}</small></span>
           </button>
           <button aria-label={`Remover ${kindOf.get(seat.id) === 'wheelchair' ? 'espaço' : 'cadeira'} ${seat.id}`} onClick={() => update(selected.filter(s => s.id !== seat.id))}>Remover</button>
         </li>)}</ul> : <p className="sp-empty">Selecione ao menos uma cadeira para continuar.</p>}

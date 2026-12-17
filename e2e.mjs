@@ -69,11 +69,13 @@ async function journey(name, width, height, touch) {
   await total(9)
   const preview = button('Ver do seu lugar A-101')
   await preview.locator('img').evaluate(img => img.decode())
+  assert.equal(await preview.locator('img').getAttribute('src'), '/tambore/A-101.webp')
   assert.equal(await page.locator('dialog').count(), 0)
   await activate(preview)
   const dialog = page.getByRole('dialog', { name: 'Vista do lugar A-101' })
   await dialog.getByText(/Simulação aproximada/).waitFor()
-  await dialog.locator('img, button:has-text("Voltar ao palco")').waitFor({ timeout: 25000 })
+  await dialog.locator('img:only-child, button:has-text("Voltar ao palco")').waitFor({ timeout: 25000 })
+  if (await dialog.locator('img').count()) assert.equal(await dialog.locator('img').getAttribute('src'), '/tambore/A-101.webp')
   await capture('vista')
   if (touch) await press('Fechar vista')
   else await page.keyboard.press('Escape')
@@ -98,6 +100,8 @@ async function journey(name, width, height, touch) {
   await activate(chair('M', 13))
   await activate(button('Cadeira 2, fileira 4, setor M'))
   await total(10)
+  assert.deepEqual(await page.locator('.sp-see img').evaluateAll(images => images.map(i => i.getAttribute('src'))),
+    ['/tambore/M-113.webp', '/tambore/M-402.webp'])
   await capture('cadeiras')
   if (touch) {
     await press(/Revisar seleção/)

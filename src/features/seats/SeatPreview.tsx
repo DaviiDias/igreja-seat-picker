@@ -4,6 +4,8 @@ import type { Seat } from './types'
 import { placeLabel } from './venue'
 import type { mount } from './seatView'
 
+export const previewUrl = (seat: Seat) => `/tambore/${seat.id}.webp`
+
 export default function SeatPreview({ seat, close }: { seat: Seat; close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -46,8 +48,8 @@ export default function SeatPreview({ seat, close }: { seat: Seat; close: () => 
       <button aria-label="Fechar vista" onClick={close}><X /></button>
     </header>
     <div className="sp-scene">
-      {mode === 'still' ? <img src={`/tambore/${seat.section}.jpg`} alt={`Vista aproximada do centro do setor ${seat.section}`} /> :
-        <canvas ref={canvas} aria-label="Vista em 3D do palco" onPointerDown={e => {
+      {mode !== 'interactive' && <img src={previewUrl(seat)} alt={`Vista aproximada do lugar ${seat.id}`} />}
+      {mode !== 'still' && <canvas ref={canvas} aria-label={`Vista em 3D do lugar ${seat.id}`} onPointerDown={e => {
           e.currentTarget.setPointerCapture(e.pointerId)
           drag.current = { x: e.clientX, y: e.clientY }
         }} onPointerMove={e => {
@@ -59,7 +61,7 @@ export default function SeatPreview({ seat, close }: { seat: Seat; close: () => 
       {mode === 'loading' && <span role="status">Carregando a vista…</span>}
     </div>
     <footer>
-      <span aria-live="polite">Simulação aproximada · {mode === 'still' ? `Imagem do centro do setor ${seat.section}, não da cadeira exata.` : 'Arraste ou use as setas para olhar ao redor.'}</span>
+      <span aria-live="polite">Simulação aproximada · {mode === 'interactive' ? 'Arraste ou use as setas para olhar ao redor.' : `Vista do lugar ${seat.id}`}</span>
       {mode === 'interactive' && <button onClick={() => controls.current?.reset()}><RotateCcw size={17} /> Voltar ao palco</button>}
     </footer>
   </dialog>

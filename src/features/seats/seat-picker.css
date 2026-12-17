@@ -110,9 +110,9 @@ body:has(.sp-preview[open]) { overflow: hidden; }
 .sp-preview button { min-width: 44px; justify-content: center; white-space: nowrap; color: var(--gold); }
 .sp-scene { position: relative; background: black; flex: 1; min-height: 0; display: grid; place-items: center; }
 .sp-scene canvas, .sp-scene img { position: absolute; width: 100%; height: 100%; object-fit: contain; touch-action: none; cursor: grab; }
-.sp-scene span { position: absolute; }
-.sp-preview[open]:has(.sp-scene img) { height: auto; border-radius: 16px; }
-.sp-scene:has(img) { flex: auto; aspect-ratio: 16 / 9; }
+.sp-scene span { position: absolute; bottom: 12px; padding: 6px 12px; background: #10152bcc; border-radius: 6px; }
+.sp-preview[open]:has(.sp-scene img:only-child) { height: fit-content; border-radius: 16px; }
+.sp-scene:has(img:only-child) { flex: 0 1 auto; aspect-ratio: 16 / 9; }
 .sp-scene img { cursor: auto; touch-action: auto; }
 @media (max-width: 540px) {
   .sp-preview[open] { width: 100vw; height: 100dvh; border-radius: 0; }
