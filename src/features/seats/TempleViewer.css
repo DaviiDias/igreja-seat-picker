@@ -1,0 +1,59 @@
+.temple-view {
+  min-width: 0; overflow: hidden; border-radius: 14px;
+  background: #10152b; color: white; font-size: 14px;
+  display: flex; flex-direction: column;
+}
+.temple-view.temple-full, .temple-view:fullscreen {
+  position: fixed; inset: 0; z-index: 9999; border-radius: 0; overflow: auto;
+}
+.temple-bar, .temple-legend { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; padding: 8px 12px; }
+.temple-bar strong, .temple-info { color: #ffce68; }
+.temple-bar span { margin-right: auto; }
+.temple-bar small { font-size: 12px; }
+.temple-legend { background: #e6eaf8; color: #10152b; justify-content: center; gap: 4px 18px; font-size: 13px; }
+.temple-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.temple-legend :is(i,svg,b) { width: 17px; height: 17px; border-radius: 3px; display: grid; place-items: center; line-height: 1; }
+.temple-legend i { background: white; border: 1px solid; }
+.temple-legend b { color: white; background: #05624f; }
+.temple-legend span:nth-child(2) svg { background: #216b20; color: white; }
+.temple-legend span:nth-child(4) svg { background: #686873; color: white; }
+.temple-view button {
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  min-height: 44px; min-width: 44px; max-width: 100%; border: 1px solid #747d99;
+  padding: 6px 10px; border-radius: 9px; background: #202a48; color: white; font: inherit;
+}
+.temple-view button:hover { border-color: #ffce68; }
+.temple-view :focus-visible { outline: 3px solid #ffce68; outline-offset: -3px; }
+.temple-stage { position: relative; height: clamp(300px, 53vh, 670px); min-height: 140px; flex: 1 0 auto; overflow: clip; }
+.temple-full .temple-stage { height: auto; }
+.temple-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.temple-stage canvas + canvas { pointer-events: none; }
+.temple-message { position: absolute; inset: 0; background: #19203a; display: grid; justify-items: center; align-content: center; gap: 12px; padding: 16px; text-align: center; }
+.temple-info { padding: 7px 12px; background: #19203a; min-height: 38px; }
+.temple-stage .temple-tag {
+  position: absolute; top: 0; left: 0; min-width: 0; min-height: 0; width: var(--size); height: var(--size);
+  border-radius: 50%; border: 2px solid white; padding: 0; box-shadow: 0 2px 6px #10152b99;
+  background: #10152b; font-size: min(18px, calc(var(--size) * .55)); font-weight: 700;
+}
+.temple-tag[data-muted=true] { background: #485577; border-color: #bcc8eb; }
+.temple-tag[data-active=true] { background: #ffce68; color: #10152b; }
+.temple-stage .temple-tag:focus-visible { outline-offset: 1px; }
+.temple-nav { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.temple-stage:has(.temple-nav :focus-visible) + .temple-info { box-shadow: inset 0 0 0 2px #ffce68; }
+@media (min-width: 901px) {
+  .temple-stage { height: clamp(300px, min(53vh, 100dvh - 396px), 670px); }
+}
+@media(max-width: 540px) {
+  .temple-bar { gap: 5px; padding: 6px; }
+  .temple-bar:first-child { display: grid; grid-template-columns: 1fr auto; row-gap: 0; }
+  .temple-bar:first-child button { grid-column: 2; grid-row: 1 / 3; }
+  .temple-legend { gap: 4px 10px; padding: 6px; font-size: 12px; }
+  .temple-view { font-size: 13px; }
+  .temple-bar small { display: none; }
+  .temple-info { min-height: 54px; }
+  .temple-stage { height: clamp(220px, calc(100dvh - 568px), 360px); }
+}
+/* Com o resumo fixo, reserve espaço para a legenda, instruções e controles. */
+@media (min-width: 366px) and (max-width: 540px) and (min-height: 821px) {
+  .temple-stage { height: clamp(180px, calc(100dvh - 630px - env(safe-area-inset-bottom)), 360px); }
+}

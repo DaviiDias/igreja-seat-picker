@@ -1,76 +1,111 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { ChevronDown, ChevronUp, Clock3 } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
-import SeatPicker from './SeatPicker'
+import TempleViewer from './TempleViewer'
 import type { Seat } from './types'
-import { tiers, type Choice } from './venue'
+import { placeLabel, summarize, tiers, type Choice, type Tier } from './venue'
+import './checkout.css'
 
 export type { Choice }
 type Props = {
-  initial: Choice
+  day: Choice['day']
+  initialTier?: Choice['tier']
   initialSeats?: Seat[]
   onDraft?: (choice: Choice, seats: Seat[]) => void
-  onBack: (c: Choice) => void
+  onBack: () => void
   onConfirm: (c: Choice, seats: Seat[]) => void
 }
 export const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
+function Session({ day }: Pick<Choice, 'day'>) {
+  return <time className="sp-session" dateTime={`2026-12-${day}T19:30`}>
+    <Clock3 size={16} aria-hidden />{day} dez 2026 · 19h30
+  </time>
+}
 
-export default function Checkout({ initial, initialSeats = [], onDraft, onBack, onConfirm }: Props) {
-  const [choice, setChoice] = useState(initial)
+const floors = [
+  { name: 'Térreo', categories: ['front', 'back'] },
+  { name: 'Superior', categories: ['upper'] },
+] as const
+
+export default function Checkout({ day, initialTier = null, initialSeats = [], onDraft, onBack, onConfirm }: Props) {
+  const [tier, setTier] = useState(initialTier)
   const [selected, setSelected] = useState(initialSeats)
+  const [viewRequest, setViewRequest] = useState(0)
+  const [expanded, setExpanded] = useState(false)
+  const summary = useRef<HTMLElement>(null)
+  const review = useRef<HTMLButtonElement>(null)
+  const { groups, total } = summarize(selected)
+
   function update(seats: Seat[]) {
     setSelected(seats)
-    onDraft?.(choice, seats)
+    onDraft?.({ day, tier }, seats)
   }
-  const { day, tier } = choice
-  const { label, price } = tiers[tier]
   function canDiscard() {
-    return !selected.length || window.confirm('Ao continuar, você perderá as cadeiras selecionadas. Deseja prosseguir?')
+    return !selected.length || window.confirm('Ao continuar, você perderá os lugares selecionados. Deseja prosseguir?')
   }
-  function change(next: Choice) {
-    if ((next.day === day && next.tier === tier) || !canDiscard()) return
-    update([])
-    setChoice(next)
+  function change(next: Tier) {
+    setViewRequest(n => n + 1)
+    setTier(next)
+    onDraft?.({ day, tier: next }, selected)
   }
-  return <main className="sp-checkout">
+  function toggleReview() {
+    setExpanded(!expanded)
+    const target = expanded ? review.current : summary.current
+    target?.focus({ preventScroll: true })
+  }
+
+  return <main className="sp-checkout" onFocus={event => {
+    if (!summary.current?.contains(event.target)) setExpanded(false)
+  }}>
     <div className="sp-heading">
       <div><p>O Rei do Meu Nariz · IPALPHA Tamboré</p><h1>Escolha seus lugares</h1></div>
-      <Button variant="background" onClick={() => { if (canDiscard()) onBack(choice) }}>Voltar ao evento</Button>
+      <Session day={day} />
+      <Button variant="background" onClick={() => { if (canDiscard()) onBack() }}>Voltar ao evento</Button>
     </div>
     <div className="sp-options">
-      <fieldset><legend>Sessão · dezembro de 2026</legend>
-        {([11, 12] as const).map(date => <button key={date} aria-pressed={date === day} onClick={() => change({ tier, day: date })}>
-          {date} dez · 19h30
-        </button>)}
-      </fieldset>
-      <fieldset><legend>Categoria · valores demonstrativos</legend>
-        {(Object.keys(tiers) as Choice['tier'][]).map(key => <button key={key} aria-pressed={key === tier} onClick={() => change({ day, tier: key })}>
-          {tiers[key].label} · R$ {tiers[key].price}
-        </button>)}
-      </fieldset>
+      <div><h2 id="explore">Explore o espaço</h2><p>Atalhos de câmera · Combine setores e andares.</p></div>
+      <div className="sp-floors" role="group" aria-labelledby="explore">
+        {floors.map(floor => <fieldset key={floor.name}>
+          <legend>{floor.name}</legend>
+          {floor.categories.map(key => <button key={key} aria-pressed={tier === key} onClick={() => change(key)}>
+            {tiers[key].label} <strong>{currency.format(tiers[key].price)}</strong>
+          </button>)}
+        </fieldset>)}
+      </div>
     </div>
     <div className="sp-grid">
       <div className="sp-map-area">
-        <SeatPicker key={`${day}-${tier}`} tier={tier} selected={selected} onChange={update} />
-        {selected.length > 0 && <button className="sp-review" onClick={() => {
-          const summary = document.getElementById('resumo')!
-          summary.focus()
-          summary.scrollIntoView()
-        }}>Revisar seleção · {currency.format(price * selected.length)} ↓</button>}
+        <TempleViewer day={day} tier={tier} selected={selected} onChange={update} viewRequest={viewRequest} />
       </div>
-      <aside className="sp-summary" id="resumo" tabIndex={-1}>
-        <h2>Sua seleção</h2>
-        <p>{day} dez 2026 · 19h30</p>
-        <p>{label} · {currency.format(price)} por lugar</p>
-        {selected.length ? <ul>{selected.map(seat => <li key={seat.id}>
-          <span><b>Setor {seat.section}</b> · Fila {seat.row} · Cadeira {seat.number}</span>
-          <button aria-label={`Remover cadeira ${seat.id}`} onClick={() => update(selected.filter(s => s.id !== seat.id))}>Remover</button>
-        </li>)}</ul> : <p className="sp-empty">Selecione ao menos uma cadeira para continuar.</p>}
+      <aside className="sp-summary" id="resumo" ref={summary} tabIndex={-1} aria-label="Sua seleção"
+        onKeyDown={event => { if (expanded && event.key === 'Escape') toggleReview() }}>
+        <Session day={day} />
         <div className="sp-total" aria-live="polite" aria-atomic="true">
           <span>{selected.length} {selected.length === 1 ? 'lugar' : 'lugares'}</span>
-          <strong>{currency.format(price * selected.length)}</strong>
+          <strong>{currency.format(total)}</strong>
         </div>
-        <Button disabled={!selected.length} onClick={() => { if (selected.length) onConfirm(choice, selected) }}>Continuar para confirmação</Button>
-        <small>Demonstração · Sem cobrança ou reserva real.</small>
+        <button ref={review} className="sp-review" aria-expanded={expanded} aria-controls="sp-details" onClick={toggleReview}>
+          {expanded ? <>Recolher <ChevronDown aria-hidden /></> : <>Revisar seleção <ChevronUp aria-hidden /></>}
+        </button>
+        <div id="sp-details" className="sp-details">
+          <h2>Sua seleção</h2>
+          {groups.map(group => <div key={group.tier}>
+            <h3>{group.title} · {currency.format(group.price)} por lugar</h3>
+            <ul>{group.seats.map(seat => <li key={seat.id}>
+              <span><b>Setor {seat.section}</b> · Fila {seat.row} · {placeLabel(seat.id)} {seat.number}</span>
+              <button aria-label={`Remover ${placeLabel(seat.id).toLowerCase()} ${seat.id}`} onClick={event => {
+                const buttons = Array.from(summary.current!.querySelectorAll<HTMLButtonElement>('li button'))
+                const index = buttons.indexOf(event.currentTarget)
+                const target = buttons[index + 1] ?? buttons[index - 1] ?? summary.current
+                target?.focus()
+                update(selected.filter(s => s.id !== seat.id))
+              }}>Remover</button>
+            </li>)}</ul>
+          </div>)}
+          {!selected.length && <p className="sp-empty">Selecione ao menos um lugar para continuar.</p>}
+          <small>Demonstração · Sem cobrança ou reserva real.</small>
+        </div>
+        <Button disabled={!selected.length} onClick={() => onConfirm({ day, tier }, selected)}>Continuar para confirmação</Button>
       </aside>
     </div>
   </main>

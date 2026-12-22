@@ -1,12 +1,55 @@
 import { useState } from 'react';
+import { Check } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import './landing.css';
 
-import { tiers, type Choice } from '../seats/venue';
-export type { Choice };
-type Props = { initial: Choice; onCheckout: (c: Choice) => void };
+const sessions = [11, 12] as const;
+const weekday = new Intl.DateTimeFormat('pt-BR', { weekday: 'long' });
+const dayName = (date: number) => weekday.format(new Date(2026, 11, date));
+type Props<Day extends number = typeof sessions[number]> = {
+  initialDay?: Day;
+  onCheckout: (day: Day) => void;
+};
 
-const sectors = Object.keys(tiers) as Choice['tier'][];
+export function SessionTicket<Day extends number>({ days, initialDay, onCheckout }: Props<Day> & { days: readonly Day[] }) {
+  const [selected, setSelected] = useState(initialDay);
+  const day = days.length === 1 ? days[0] : days.find(date => date === selected);
+
+  return (
+    <section className="musical-ticket" aria-label="Escolha de ingressos">
+      <h2>Escolha sua sessão</h2>
+      <p>Selecione uma data em dezembro de 2026 para ver os lugares disponíveis.</p>
+      <fieldset>
+        <legend className="sr-only">Sessões de dezembro de 2026</legend>
+        <div className="musical-options">
+          {days.map(date => (
+            <label key={date}>
+              <input type="radio" name="session" checked={date === day} onChange={() => setSelected(date)} />
+              <span>{dayName(date)}</span>
+              <b>{date} dezembro</b>
+              <time dateTime="19:30">19h30</time>
+              <Check aria-hidden="true" size={20} strokeWidth={3} />
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div className="musical-action">
+        <div>
+          <strong role="status">{day === undefined ? 'Nenhuma sessão escolhida' :
+            `Sessão escolhida: ${dayName(day)}, ${day} de dezembro às 19h30`}</strong>
+          <p><span>IPALPHA Tamboré</span> · Santana de Parnaíba, SP</p>
+        </div>
+        <div>
+          <strong>A partir de R$ 5,00</strong>
+          <p>Demonstração · valores ilustrativos</p>
+        </div>
+        <Button type="button" disabled={day === undefined} onClick={() => {
+          if (day !== undefined) onCheckout(day);
+        }}>Escolher lugares</Button>
+      </div>
+    </section>
+  );
+}
 
 const gallery = [
   ['companhia', 'Elenco reunido sob as bandeirinhas de Palhaçópolis.'],
@@ -14,10 +57,7 @@ const gallery = [
   ['encontro', 'Quatro personagens diante da delegacia iluminada em azul.'],
 ];
 
-export default function LandingPage({ initial, onCheckout }: Props) {
-  const [day, setDay] = useState(initial.day);
-  const [tier, setTier] = useState(initial.tier);
-
+export default function LandingPage(props: Props) {
   return (
     <main className="musical">
       <header className="musical-stage">
@@ -34,34 +74,7 @@ export default function LandingPage({ initial, onCheckout }: Props) {
       </header>
 
       <div className="musical-wrap">
-        <section className="musical-ticket" aria-label="Escolha de ingressos">
-          <fieldset>
-            <legend>Sessão</legend>
-            <div className="musical-options">
-              {([11, 12] as const).map(date => (
-                <label key={date}>
-                  <input type="radio" name="session" checked={date === day} onChange={() => setDay(date)} />
-                  <span><b>{date} dez 2026</b> 19h30</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <fieldset>
-            <legend>Categoria</legend>
-            <div className="musical-options">
-              {sectors.map(value => (
-                <label key={value}>
-                  <input type="radio" name="sector" checked={value === tier} onChange={() => setTier(value)} />
-                  <span><b>{tiers[value].label}</b> R$ {tiers[value].price}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <div className="musical-action">
-            <p>Demonstração · valores ilustrativos</p>
-            <Button type="button" onClick={() => onCheckout({ day, tier })}>Escolher assentos</Button>
-          </div>
-        </section>
+        <SessionTicket days={sessions} {...props} />
 
         <section className="musical-story">
           <h2>Como se faz uma gargalhada?</h2>

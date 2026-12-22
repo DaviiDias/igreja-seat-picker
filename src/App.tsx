@@ -2,21 +2,29 @@ import { useEffect, useState } from 'react'
 import { Button } from './components/ui/Button'
 import LandingPage from './features/event/LandingPage'
 import Checkout, { currency } from './features/seats/Checkout'
-import { tiers, type Choice } from './features/seats/venue'
+import { placeLabel, summarize, type Choice } from './features/seats/venue'
 import type { Seat } from './features/seats/types'
-import { loadSelection, saveSelection, type Selection } from './lib/storage'
+import { loadSelection, saveSelection } from './lib/storage'
+import { confirmPurchase, EditingPurchase, hasPurchase, resetPurchases } from './lib/availability'
 
-const start: Choice = { day: 11, tier: 'front' }
-type Page = Selection & { step: 'event' | 'checkout' | 'confirm' }
+type Page = { step: 'event'; day?: Choice['day'] }
+  | { step: 'checkout'; day: Choice['day']; tier?: Choice['tier']; seats?: Seat[]; purchaseId?: string }
+  | { step: 'confirm'; choice: Choice; seats: Seat[]; purchaseId: string }
 
 function restore(): Page {
   const saved = loadSelection()
-  return saved ? { ...saved, step: saved.confirmed ? 'confirm' : 'checkout' }
-    : { step: 'event', choice: start, seats: [], confirmed: false }
+  if (!saved) return { step: 'event' }
+  const { choice, seats, purchaseId } = saved
+  if (saved.confirmed && !purchaseId) return { step: 'event' }
+  if (purchaseId && !hasPurchase(choice.day, purchaseId, saved.confirmed ? seats.map(s => s.id) : undefined)) return { step: 'event' }
+  return saved.confirmed && purchaseId ? { step: 'confirm', choice, seats, purchaseId }
+    : { step: 'checkout', ...choice, seats, purchaseId }
 }
 
 export default function App() {
-  const [{ step, choice, seats }, setPage] = useState(restore)
+  const [page, setPage] = useState(restore)
+  const [error, setError] = useState('')
+  const { step } = page
   useEffect(() => {
     const heading = document.querySelector('h1')
     if (heading) {
@@ -26,17 +34,42 @@ export default function App() {
     document.documentElement.scrollTop = 0
   }, [step])
 
-  function go(step: Page['step'], choice: Choice, seats: Seat[] = []) {
-    const page = { step, choice, seats, confirmed: step === 'confirm' }
-    saveSelection(page)
-    setPage(page)
-  }
-  if (step === 'event') return <LandingPage initial={choice} onCheckout={c => go('checkout', c)} />
-  if (step === 'checkout') return <Checkout initial={choice} initialSeats={seats}
-    onBack={c => go('event', c)} onConfirm={(c, items) => go('confirm', c, items)}
-    onDraft={(c, items) => saveSelection({ choice: c, seats: items, confirmed: false })} />
+  useEffect(() => {
+    if (error) document.getElementById('selection-error')?.focus()
+  }, [error])
 
-  const { label, price } = tiers[choice.tier]
+  function event(day?: Choice['day']) {
+    setError('')
+    saveSelection(null)
+    setPage({ step: 'event', day })
+  }
+  const reset = <Button variant="background" onClick={() => {
+    if (!window.confirm('Apagar todas as compras simuladas e a seleção deste navegador?')) return
+    resetPurchases()
+    event()
+  }}>Reiniciar dados da demonstração</Button>
+  if (step === 'event') return <>
+    <LandingPage initialDay={page.day} onCheckout={day => setPage({ step: 'checkout', day })} />
+    {reset}
+  </>
+  if (step === 'checkout') return <EditingPurchase.Provider value={page.purchaseId}>
+    {error && <p role="alert" id="selection-error" tabIndex={-1}>{error}</p>}
+    <Checkout day={page.day} initialTier={page.tier} initialSeats={page.seats}
+      onBack={() => event(page.day)} onConfirm={(choice, seats) => {
+        const result = confirmPurchase(choice, seats.map(s => s.id), page.purchaseId)
+        if (result.error) return setError(result.error)
+        setError('')
+        saveSelection({ choice, seats, confirmed: true, purchaseId: result.id })
+        setPage({ step: 'confirm', choice, seats, purchaseId: result.id })
+      }} onDraft={(choice, seats) => {
+        setError('')
+        saveSelection({ choice, seats, confirmed: false, purchaseId: page.purchaseId })
+      }} />
+  </EditingPurchase.Provider>
+
+  const { choice, seats } = page
+
+  const { groups, total } = summarize(seats)
   return <main className="receipt">
     <header>
       <p>O Rei do Meu Nariz · IPALPHA Tamboré</p>
@@ -45,14 +78,20 @@ export default function App() {
     </header>
     <section>
       <p>Demonstração sem cobrança. Esta seleção não vale como ingresso ou reserva.</p>
-      <h2>{choice.tier === 'upper' ? 'Andar superior' : 'Térreo'} · {label}</h2>
-      <ul>{seats.map(s => <li key={s.id}>
-        <span>Setor {s.section} · Fila {s.row} · Cadeira {s.number}</span><b>{currency.format(price)}</b>
-      </li>)}</ul>
-      <div className="receipt-total">Total demonstrativo <strong>{currency.format(price * seats.length)}</strong></div>
+      {groups.map(group => <div key={group.tier}>
+        <h2>{group.title}</h2>
+        <ul>{group.seats.map(s => <li key={s.id}>
+          <span>Setor {s.section} · Fila {s.row} · {placeLabel(s.id)} {s.number} <span className="whitespace-nowrap">({s.id})</span></span><b>{currency.format(group.price)}</b>
+        </li>)}</ul>
+      </div>)}
+      <div className="receipt-total">Total demonstrativo <strong>{currency.format(total)}</strong></div>
       <div className="receipt-actions">
-        <Button variant="background" onClick={() => go('checkout', choice, seats)}>Editar seleção</Button>
-        <Button onClick={() => go('event', start)}>Começar novamente</Button>
+        <Button variant="background" onClick={() => {
+          saveSelection({ choice, seats, confirmed: false, purchaseId: page.purchaseId })
+          setPage({ step: 'checkout', ...choice, seats, purchaseId: page.purchaseId })
+        }}>Editar seleção</Button>
+        <Button onClick={() => event()}>Começar novamente</Button>
+        {reset}
       </div>
     </section>
   </main>
