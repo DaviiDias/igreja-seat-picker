@@ -1,8 +1,8 @@
 import * as THREE from 'three'
+import { panoramaFaces } from './media'
 
 // Six 90° Cycles renders taken from the seat (front faces the stage), shown as the inside of a cube.
 // The view opens level, facing the stage, with the same framing as the last frame of the glide video.
-const faces = ['l', 'r', 'u', 'd', 'b', 'f']
 const videoAspect = 16 / 9
 
 // The glide video fills the view (object-fit: cover). On a view wider than the video its top and
@@ -15,7 +15,7 @@ function openingFov(aspect: number) {
 
 export async function mount(canvas: HTMLCanvasElement, folder: string, signal: AbortSignal) {
   if (!canvas.getContext('webgl2')) throw new Error('3D indisponível')
-  const urls = faces.map(face => `${folder}/${face}.webp`)
+  const urls = panoramaFaces.map(face => `${folder}/${face}.webp`)
   const texture = await new THREE.CubeTextureLoader().loadAsync(urls)
   if (signal.aborted) {
     texture.dispose()

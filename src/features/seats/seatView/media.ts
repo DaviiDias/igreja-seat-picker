@@ -7,6 +7,7 @@ export const previewUrl = (id: string) => `${root}/vista/${id}.webp`
 export const thumbnailUrl = (id: string) => `${root}/miniatura/${id}.webp`
 export const glideUrl = (id: string) => `${root}/voo/${id}.mp4`
 export const panoramaFolder = (id: string) => `${root}/360/${id}`
+export const panoramaFaces = ['l', 'r', 'u', 'd', 'b', 'f']
 
 type Listing = { seats: string[] }
 let listing: Promise<Set<string>> | undefined

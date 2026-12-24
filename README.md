@@ -36,7 +36,7 @@ A ocupação simulada é estável por sessão e permanece após o reset. Cada co
 
 ## Vista do lugar
 
-No resumo, cada lugar com renders mostra uma miniatura e **Ver do seu lugar**: um voo planado até a poltrona, seguido da vista em 360° (arraste, setas, +/− ou roda para zoom; **Voltar ao palco** recentraliza). Os renders são Cycles de `Tambore - V9.blend`, cena 04 · Musical. Ficam fora do repositório e da imagem, servidos em `/tambore/` por um volume no servidor. `/tambore/lugares.json` lista os lugares que já têm prévia, voo e 360°; os demais não mostram a opção. Para gerar a pasta a partir dos renders (precisa de `cwebp`, `ffmpeg` e `magick`):
+No resumo, cada lugar com renders mostra uma miniatura e **Ver do seu lugar**: um voo planado até a poltrona, seguido da vista em 360° (arraste, setas, +/− ou roda para zoom; **Voltar ao palco** recentraliza). Os renders são Cycles de `Tambore - V9.blend`, cena 04 · Musical. Ficam fora do repositório e da imagem, servidos em `/tambore/` por um volume no servidor. `/tambore/lugares.json` lista os lugares que já têm prévia, voo e 360°; os demais não mostram a opção. O 360° e o voo começam a baixar quando o lugar é marcado, um lugar por vez, e o download para se ele for desmarcado; com economia de dados ativa no navegador, só baixam ao abrir a vista. Para gerar a pasta a partir dos renders (precisa de `cwebp`, `ffmpeg` e `magick`):
 
 ```sh
 scripts/vista/publicar.sh <pasta com cube/ e gl/glide/> public/tambore

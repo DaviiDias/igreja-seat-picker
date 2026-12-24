@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, ChevronUp, Clock3 } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import TempleViewer from './TempleViewer'
 import SeatView from './seatView/SeatView'
 import { thumbnailUrl, useSeatViews } from './seatView/media'
+import { forgetAllSeats, forgetSeat, preloadSeat } from './seatView/preload'
 import type { Seat } from './types'
 import { placeLabel, summarize, tiers, type Choice, type Tier } from './venue'
 import './checkout.css'
@@ -40,7 +41,13 @@ export default function Checkout({ day, initialTier = null, initialSeats = [], o
   const review = useRef<HTMLButtonElement>(null)
   const { groups, total } = summarize(selected)
 
+  useEffect(() => forgetAllSeats, [])
+
   function update(seats: Seat[]) {
+    const added = seats.filter(seat => seatViews.has(seat.id) && !selected.some(s => s.id === seat.id))
+    const removed = selected.filter(seat => !seats.some(s => s.id === seat.id))
+    for (const seat of removed) forgetSeat(seat.id)
+    for (const seat of added) preloadSeat(seat.id)
     setSelected(seats)
     onDraft?.({ day, tier }, seats)
   }

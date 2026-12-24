@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { RotateCcw, X, ZoomIn, ZoomOut } from 'lucide-react'
 import type { Seat } from '../types'
-import { glideUrl, panoramaFolder, previewUrl } from './media'
+import { panoramaFolder, previewUrl } from './media'
+import { openGlide, resumePreloads } from './preload'
 import type { mount } from './panorama'
 import './seat-view.css'
 
@@ -9,7 +10,14 @@ type Controls = Awaited<ReturnType<typeof mount>>
 
 // Plays the rendered glide to the seat; calls done when it ends, is skipped, or cannot play.
 function Glide({ id, done }: { id: string; done: () => void }) {
-  return <video className="sv-glide" src={glideUrl(id)} autoPlay muted playsInline preload="auto"
+  const [source, setSource] = useState<string>()
+  useEffect(() => {
+    let active = true
+    openGlide(id).then(url => { if (active) setSource(url) })
+    return () => { active = false; resumePreloads() }
+  }, [id])
+  if (!source) return <span role="status">Carregando o voo até o lugar…</span>
+  return <video className="sv-glide" src={source} autoPlay muted playsInline preload="auto"
     aria-label={`Voo até o lugar ${id}`} onEnded={done} onError={done} onPointerDown={done} />
 }
 
@@ -56,6 +64,7 @@ export default function SeatView({ seat, label, close }: { seat: Seat; label: st
       const dx = Number(e.key === 'ArrowLeft') - Number(e.key === 'ArrowRight')
       const dy = Number(e.key === 'ArrowUp') - Number(e.key === 'ArrowDown')
       const zoom = Number(e.key === '-') - Number(e.key === '+' || e.key === '=')
+      if (dx || dy || zoom) setGliding(false)
       if (dx || dy) { e.preventDefault(); controls.current?.look(dx * .1, dy * .1) }
       if (zoom) { e.preventDefault(); controls.current?.zoom(zoom * 8) }
     }}>
@@ -66,8 +75,13 @@ export default function SeatView({ seat, label, close }: { seat: Seat; label: st
     <div className="sv-scene">
       {mode !== 'interactive' && <img src={previewUrl(seat.id)} alt={`Vista do lugar ${seat.id}`} />}
       {mode !== 'still' && <canvas ref={canvas} aria-label={`Vista em 360° do lugar ${seat.id}`}
-        onWheel={e => controls.current?.zoom(Math.sign(e.deltaY) * 4)}
+        onWheel={e => {
+          setGliding(false)
+          controls.current?.zoom(Math.sign(e.deltaY) * 4)
+        }}
         onPointerDown={e => {
+          // Someone already looking around is not interrupted by a glide that arrives late.
+          setGliding(false)
           e.currentTarget.setPointerCapture(e.pointerId)
           drag.current = { x: e.clientX, y: e.clientY }
         }} onPointerMove={e => {
