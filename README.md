@@ -34,6 +34,16 @@ O modelo Tamboré V6 tem 348 lugares na Frente, 561 no Fundo e 120 no Mezanino: 
 
 A ocupação simulada é estável por sessão e permanece após o reset. Cada compra confirmada acrescenta lugares ocupados apenas naquele dia e navegador. Não há sincronização em tempo real nem garantia de concorrência entre abas. A seleção não vazia, em edição ou confirmada, e as compras ficam no `localStorage` deste navegador. Ao recarregar, o aplicativo restaura o rascunho ou o recibo, inclusive registros válidos de categoria única da V6. Valida sessão, atalho e identificadores sem duplicidade, recalcula preços pelo catálogo local e ignora registros incompatíveis ou inválidos. Se o armazenamento estiver bloqueado, funciona em memória.
 
+## Vista do lugar
+
+No resumo, cada lugar com renders mostra uma miniatura e **Ver do seu lugar**: um voo planado até a poltrona, seguido da vista em 360° (arraste, setas, +/− ou roda para zoom; **Voltar ao palco** recentraliza). Os renders são Cycles de `Tambore - V9.blend`, cena 04 · Musical. Ficam fora do repositório e da imagem, servidos em `/tambore/` por um volume no servidor. `/tambore/lugares.json` lista os lugares que já têm prévia, voo e 360°; os demais não mostram a opção. O 360° e o voo começam a baixar quando o lugar é marcado, um lugar por vez, e o download para se ele for desmarcado; com economia de dados ativa no navegador, só baixam ao abrir a vista. Para gerar a pasta a partir dos renders (precisa de `cwebp`, `ffmpeg` e `magick`):
+
+```sh
+scripts/vista/publicar.sh <pasta com cube/ e gl/glide/> public/tambore
+```
+
+Em desenvolvimento, o Vite serve `public/tambore/` (ignorada pelo git).
+
 ## Referências e créditos
 
 - [Evento IPALPHA](https://www.ipalpha.com.br/events/musical-o-rei-do-meu-nariz). Quatro fotografias: [Ipalpha Fotos · O Rei do Meu Nariz (2026)](https://www.flickr.com/photos/ipalpha/albums/72177720337411158), usadas com autorização para esta demonstração.

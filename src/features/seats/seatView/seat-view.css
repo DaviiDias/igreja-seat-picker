@@ -1,0 +1,24 @@
+.sp-summary li .sv-open { flex-basis: 100%; display: block; padding: 0; margin: 6px 0 10px; text-decoration: none; color: #304679; text-align: left; }
+.sv-open img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 10px; object-fit: cover; background: #10152b; }
+.sv-open span { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px; padding: 6px 0 0; font-size: 14px; font-weight: 700; }
+.sv-open small { margin: 0; font-weight: 500; color: #51596c; }
+
+body:has(.sv-dialog[open]) { overflow: hidden; }
+.sv-dialog { margin: auto; padding: 0; border: 0; background: #10152b; color: white; width: 96vw; max-width: 100%; max-height: 100dvh; border-radius: 16px; }
+.sv-dialog::backdrop { background: #060918cc; }
+.sv-dialog[open] { display: flex; flex-direction: column; height: 96dvh; }
+.sv-dialog header, .sv-dialog footer, .sv-dialog button, .sv-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sv-dialog header, .sv-dialog footer { padding: 12px 18px; }
+.sv-dialog h2 { font: bold 26px/1.1 Georgia, serif; margin: 0; }
+.sv-dialog footer { font-size: 13px; }
+.sv-dialog button { min-width: 44px; min-height: 44px; justify-content: center; white-space: nowrap; color: #f5c568; cursor: pointer; }
+.sv-scene { position: relative; background: black; flex: 1; min-height: 0; }
+.sv-scene canvas, .sv-scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; touch-action: none; cursor: grab; }
+.sv-scene img { cursor: auto; touch-action: auto; }
+.sv-scene .sv-glide { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; background: black; cursor: pointer; }
+.sv-scene span { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); padding: 6px 12px; background: #10152bcc; border-radius: 6px; }
+@media (max-width: 540px) {
+  .sv-dialog[open] { width: 100vw; height: 100dvh; border-radius: 0; }
+  .sv-dialog h2 { font-size: 21px; }
+  .sv-dialog footer { flex-direction: column; text-align: center; }
+}

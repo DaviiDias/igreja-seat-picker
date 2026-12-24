@@ -1,7 +1,10 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, ChevronUp, Clock3 } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import TempleViewer from './TempleViewer'
+import SeatView from './seatView/SeatView'
+import { thumbnailUrl, useSeatViews } from './seatView/media'
+import { forgetAllSeats, forgetSeat, preloadSeat } from './seatView/preload'
 import type { Seat } from './types'
 import { placeLabel, summarize, tiers, type Choice, type Tier } from './venue'
 import './checkout.css'
@@ -32,11 +35,19 @@ export default function Checkout({ day, initialTier = null, initialSeats = [], o
   const [selected, setSelected] = useState(initialSeats)
   const [viewRequest, setViewRequest] = useState(0)
   const [expanded, setExpanded] = useState(false)
+  const [viewing, setViewing] = useState<Seat>()
+  const seatViews = useSeatViews()
   const summary = useRef<HTMLElement>(null)
   const review = useRef<HTMLButtonElement>(null)
   const { groups, total } = summarize(selected)
 
+  useEffect(() => forgetAllSeats, [])
+
   function update(seats: Seat[]) {
+    const added = seats.filter(seat => seatViews.has(seat.id) && !selected.some(s => s.id === seat.id))
+    const removed = selected.filter(seat => !seats.some(s => s.id === seat.id))
+    for (const seat of removed) forgetSeat(seat.id)
+    for (const seat of added) preloadSeat(seat.id)
     setSelected(seats)
     onDraft?.({ day, tier }, seats)
   }
@@ -93,6 +104,10 @@ export default function Checkout({ day, initialTier = null, initialSeats = [], o
             <h3>{group.title} · {currency.format(group.price)} por lugar</h3>
             <ul>{group.seats.map(seat => <li key={seat.id}>
               <span><b>Setor {seat.section}</b> · Fila {seat.row} · {placeLabel(seat.id)} {seat.number}</span>
+              {seatViews.has(seat.id) && <button className="sv-open" aria-haspopup="dialog" aria-label={`Ver do seu lugar ${seat.id}`} onClick={() => setViewing(seat)}>
+                <img loading="lazy" src={thumbnailUrl(seat.id)} alt="" width="768" height="432" />
+                <span>Ver do seu lugar<small>Voo e vista em 360°</small></span>
+              </button>}
               <button aria-label={`Remover ${placeLabel(seat.id).toLowerCase()} ${seat.id}`} onClick={event => {
                 const buttons = Array.from(summary.current!.querySelectorAll<HTMLButtonElement>('li button'))
                 const index = buttons.indexOf(event.currentTarget)
@@ -108,5 +123,6 @@ export default function Checkout({ day, initialTier = null, initialSeats = [], o
         <Button disabled={!selected.length} onClick={() => onConfirm({ day, tier }, selected)}>Continuar para confirmação</Button>
       </aside>
     </div>
+    {viewing && <SeatView seat={viewing} label={`${placeLabel(viewing.id)} ${viewing.number}`} close={() => setViewing(undefined)} />}
   </main>
 }
